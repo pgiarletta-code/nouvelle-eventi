@@ -1,115 +1,85 @@
+@import url("https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@500&display=swap");
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+:root {
+    --ivory: #FAF8F5;
+    --ivory-warm: #F5EFE6;
+    --ink: #1A1816;
+    --ink-soft: #57514A;
+    --muted-ink: #8C8379;
+    --line: #EBE3D7;
+    --line-warm: #DDD2C1;
+    --gold: #B89758;
+    --gold-dark: #A18143;
+}
+
 body {
     margin: 0;
-    font-family:
-        -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen",
-        "Ubuntu", "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue",
-        sans-serif;
+    background: var(--ivory);
+    color: var(--ink);
+    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
 }
 
-code {
-    font-family:
-        source-code-pro, Menlo, Monaco, Consolas, "Courier New", monospace;
-}
+::selection { background: #EADFC8; color: var(--ink); }
 
 @layer base {
     :root {
-        --background: 0 0% 100%;
-        --foreground: 0 0% 3.9%;
+        --background: 36 33% 97%;
+        --foreground: 30 8% 9%;
         --card: 0 0% 100%;
-        --card-foreground: 0 0% 3.9%;
+        --card-foreground: 30 8% 9%;
         --popover: 0 0% 100%;
-        --popover-foreground: 0 0% 3.9%;
-        --primary: 0 0% 9%;
-        --primary-foreground: 0 0% 98%;
-        --secondary: 0 0% 96.1%;
-        --secondary-foreground: 0 0% 9%;
-        --muted: 0 0% 96.1%;
-        --muted-foreground: 0 0% 45.1%;
-        --accent: 0 0% 96.1%;
-        --accent-foreground: 0 0% 9%;
-        --destructive: 0 84.2% 60.2%;
+        --popover-foreground: 30 8% 9%;
+        --primary: 30 8% 9%;
+        --primary-foreground: 36 33% 97%;
+        --secondary: 36 38% 93%;
+        --secondary-foreground: 30 8% 9%;
+        --muted: 36 38% 93%;
+        --muted-foreground: 30 7% 51%;
+        --accent: 39 38% 95%;
+        --accent-foreground: 30 8% 9%;
+        --destructive: 0 72% 51%;
         --destructive-foreground: 0 0% 98%;
-        --border: 0 0% 89.8%;
-        --input: 0 0% 89.8%;
-        --ring: 0 0% 3.9%;
-        --chart-1: 12 76% 61%;
-        --chart-2: 173 58% 39%;
-        --chart-3: 197 37% 24%;
-        --chart-4: 43 74% 66%;
-        --chart-5: 27 87% 67%;
-        --radius: 0.5rem;
+        --border: 36 30% 88%;
+        --input: 36 30% 84%;
+        --ring: 39 38% 53%;
+        --radius: 0.125rem;
     }
-    .dark {
-        --background: 0 0% 3.9%;
-        --foreground: 0 0% 98%;
-        --card: 0 0% 3.9%;
-        --card-foreground: 0 0% 98%;
-        --popover: 0 0% 3.9%;
-        --popover-foreground: 0 0% 98%;
-        --primary: 0 0% 98%;
-        --primary-foreground: 0 0% 9%;
-        --secondary: 0 0% 14.9%;
-        --secondary-foreground: 0 0% 98%;
-        --muted: 0 0% 14.9%;
-        --muted-foreground: 0 0% 63.9%;
-        --accent: 0 0% 14.9%;
-        --accent-foreground: 0 0% 98%;
-        --destructive: 0 62.8% 30.6%;
-        --destructive-foreground: 0 0% 98%;
-        --border: 0 0% 14.9%;
-        --input: 0 0% 14.9%;
-        --ring: 0 0% 83.1%;
-        --chart-1: 220 70% 50%;
-        --chart-2: 160 60% 45%;
-        --chart-3: 30 80% 55%;
-        --chart-4: 280 65% 60%;
-        --chart-5: 340 75% 55%;
-    }
+    * { @apply border-border; }
 }
 
-@layer base {
-    * {
-        @apply border-border;
-    }
-    body {
-        @apply bg-background text-foreground;
-    }
+@layer components {
+    .font-display { font-family: "Cormorant Garamond", "Bodoni Moda", Didot, serif; }
+    .font-code { font-family: "JetBrains Mono", Menlo, monospace; }
+    .eyebrow { @apply text-[11px] uppercase tracking-[0.24em] font-semibold text-[#8C7A5B]; }
+    .btn { @apply inline-flex items-center justify-center gap-2 px-6 py-3 text-xs uppercase tracking-[0.16em] font-medium rounded-none disabled:opacity-40 disabled:cursor-not-allowed; transition: background-color .2s, color .2s, border-color .2s, transform .15s; }
+    .btn:active:not(:disabled) { transform: scale(0.985); }
+    .btn-primary { @apply btn bg-[#1A1816] text-[#FAF8F5] hover:bg-[#322E2A]; }
+    .btn-gold { @apply btn bg-[#B89758] text-white hover:bg-[#A18143]; }
+    .btn-outline { @apply btn bg-transparent border border-[#DDD2C1] text-[#1A1816] hover:border-[#1A1816]; }
+    .btn-ghost { @apply btn px-3 py-2 text-[#57514A] hover:text-[#1A1816] hover:bg-[#F5EFE6]; }
+    .btn-sm { @apply px-3 py-2 text-[10px] tracking-[0.14em]; }
+    .input-lux { @apply w-full bg-white border border-[#DDD2C1] px-4 py-3 text-sm text-[#1A1816] rounded-none outline-none placeholder:text-[#B5ACA1]; transition: border-color .2s, box-shadow .2s; }
+    .input-lux:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(184,151,88,0.15); }
+    .input-error { border-color: #EF4444 !important; }
+    .card-lux { @apply bg-white border border-[#EBE3D7] shadow-[0_4px_24px_rgba(20,19,17,0.03)]; }
+    .gold-rule { height: 1px; background: linear-gradient(90deg, var(--gold), transparent); }
 }
 
-@layer base {
-    [data-debug-wrapper="true"] {
-        display: contents !important;
-    }
+.fade-up { animation: fadeUp .6s cubic-bezier(.2,.7,.2,1) both; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.banner-pop { animation: bannerPop .35s cubic-bezier(.2,.9,.3,1.2) both; }
+@keyframes bannerPop { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: none; } }
 
-    [data-debug-wrapper="true"] > * {
-        margin-left: inherit;
-        margin-right: inherit;
-        margin-top: inherit;
-        margin-bottom: inherit;
-        padding-left: inherit;
-        padding-right: inherit;
-        padding-top: inherit;
-        padding-bottom: inherit;
-        column-gap: inherit;
-        row-gap: inherit;
-        gap: inherit;
-        border-left-width: inherit;
-        border-right-width: inherit;
-        border-top-width: inherit;
-        border-bottom-width: inherit;
-        border-left-style: inherit;
-        border-right-style: inherit;
-        border-top-style: inherit;
-        border-bottom-style: inherit;
-        border-left-color: inherit;
-        border-right-color: inherit;
-        border-top-color: inherit;
-        border-bottom-color: inherit;
-    }
+.grain::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .05;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence baseFrequency='.9' numOctaves='2'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
 }
+
+#qr-reader video { object-fit: cover; width: 100% !important; }
+#qr-reader { border: none !important; }

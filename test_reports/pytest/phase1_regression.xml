@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="31" time="9.250" timestamp="2026-11-18T16:58:01.777653+00:00" hostname="agent-env-ffc86825-f92c-4fee-9dde-083836692ef9"><testcase classname="tests.test_atelier_phase1.TestAuth" name="test_admin_login" time="0.642" /><testcase classname="tests.test_atelier_phase1.TestEvents" name="test_create_auto_code_default_stato" time="0.629" /><testcase classname="tests.test_atelier_phase1.TestEvents" name="test_end_before_start" time="0.074" /><testcase classname="tests.test_atelier_phase1.TestAuth" name="test_operatore_login" time="0.363" /><testcase classname="tests.test_atelier_phase1.TestEvents" name="test_missing_required" time="0.077" /><testcase classname="tests.test_atelier_phase1.TestEvents" name="test_stato_changes_persist" time="1.112" /><testcase classname="tests.test_atelier_phase1.TestAuth" name="test_wrong_password_and_lockout" time="1.041" /><testcase classname="tests.test_atelier_phase1.TestEvents" name="test_cover_upload" time="1.688" /><testcase classname="tests.test_atelier_phase1.TestAuth" name="test_bcrypt_hash" time="0.002" /><testcase classname="tests.test_atelier_phase1.TestAuth" name="test_operatore_forbidden[/contacts]" time="0.534" /><testcase classname="tests.test_atelier_phase1.TestAuth" name="test_operatore_forbidden[/events]" time="0.066" /><testcase classname="tests.test_atelier_phase1.TestAuth" name="test_operatore_forbidden[/contacts/meta]" time="0.068" /><testcase classname="tests.test_atelier_phase1.TestAuth" name="test_anonymous_401[/contacts]" time="0.185" /><testcase classname="tests.test_atelier_phase1.TestAuth" name="test_anonymous_401[/events]" time="0.151" /><testcase classname="tests.test_atelier_phase1.TestAuth" name="test_anonymous_401[/checkin/events]" time="0.155" /><testcase classname="tests.test_atelier_phase1.TestAuth" name="test_anonymous_401[/auth/me]" time="0.108" /><testcase classname="tests.test_atelier_phase1.TestAuth" name="test_operatore_checkin_events" time="0.062" /><testcase classname="tests.test_atelier_phase1.TestAuth" name="test_openapi" time="0.187" /><testcase classname="tests.test_atelier_phase1.TestContacts" name="test_name_only_rejected" time="0.065" /><testcase classname="tests.test_atelier_phase1.TestContacts" name="test_create_search_filter" time="0.574" /><testcase classname="tests.test_atelier_phase1.TestLanding" name="test_confirm_qr_cancel" time="1.140"><failure message="AssertionError: assert ('TEST_Evento 5d87a3' == 'TEST_Evento 5d87a3'&#10;  &#10;    TEST_Evento 5d87a3 and True and '9E3XGX3' is None)">self = &lt;test_atelier_phase1.TestLanding object at 0xff5e35191b10&gt;
+admin = &lt;requests.sessions.Session object at 0xff5e351c7f10&gt;
+
+    def test_confirm_qr_cancel(self, admin):
+        ev = mk_event(admin)
+        a = mk_contact(admin, email=f"test_{RUN}_l1@example.com")
+        inv = invite(admin, ev["id"], [a["id"]])[a["id"]]
+        t = inv["token"]
+        d = requests.get(f"{API}/public/invitations/{t}").json()
+&gt;       assert d["evento"]["nome"] == ev["nome"] and d["can_confirm"] and d["alt_code"] is None
+E       AssertionError: assert ('TEST_Evento 5d87a3' == 'TEST_Evento 5d87a3'
+E         
+E           TEST_Evento 5d87a3 and True and '9E3XGX3' is None)
+
+tests/test_atelier_phase1.py:246: AssertionError</failure></testcase><testcase classname="tests.test_atelier_phase1.TestContacts" name="test_import_csv" time="0.069" /><testcase classname="tests.test_atelier_phase1.TestContacts" name="test_import_xlsx" time="0.076" /><testcase classname="tests.test_atelier_phase1.TestCheckin" name="test_checkin_outcomes" time="2.480" /><testcase classname="tests.test_atelier_phase1.TestLanding" name="test_capacity" time="0.756"><failure message="AssertionError: assert (409 == 409 and {'message': 'Posti esauriti', 'code': 'posti_esauriti', 'waitlist': True} == 'Posti esauriti')&#10; +  where 409 = &lt;Response [409]&gt;.status_code">self = &lt;test_atelier_phase1.TestLanding object at 0xff5e35191f10&gt;
+admin = &lt;requests.sessions.Session object at 0xff5e351c7f10&gt;
+
+    def test_capacity(self, admin):
+        ev = mk_event(admin, max_partecipanti=3)
+        a = mk_contact(admin, email=f"test_{RUN}_cap1@example.com")
+        b = mk_contact(admin, email=f"test_{RUN}_cap2@example.com")
+        invs = invite(admin, ev["id"], [a["id"], b["id"]])
+        assert requests.post(f"{API}/public/invitations/{invs[a['id']]['token']}/confirm", json={"accompagnatori": 2}).status_code == 200
+        r = requests.post(f"{API}/public/invitations/{invs[b['id']]['token']}/confirm", json={"accompagnatori": 0})
+&gt;       assert r.status_code == 409 and r.json()["detail"] == "Posti esauriti"
+E       AssertionError: assert (409 == 409 and {'message': 'Posti esauriti', 'code': 'posti_esauriti', 'waitlist': True} == 'Posti esauriti')
+E        +  where 409 = &lt;Response [409]&gt;.status_code
+
+tests/test_atelier_phase1.py:267: AssertionError</failure></testcase><testcase classname="tests.test_atelier_phase1.TestLanding" name="test_unknown" time="0.190" /><testcase classname="tests.test_atelier_phase1.TestLanding" name="test_event_annullato" time="0.809" /><testcase classname="tests.test_atelier_phase1.TestInvitations" name="test_add_send_flow" time="1.313" /><testcase classname="tests.test_atelier_phase1.TestCheckin" name="test_parallel_checkin" time="0.525" /><testcase classname="tests.test_atelier_phase1.TestContactEvents" name="test_history_note_mancata" time="0.635" /><testcase classname="tests.test_atelier_phase1.TestContactEvents" name="test_seeded_martina" time="0.133" /></testsuite></testsuites>

@@ -1,0 +1,33 @@
+{
+  "iteration": 2,
+  "phase": "2",
+  "passed": 17,
+  "failed": 0,
+  "retest_needed": false,
+  "bugs": [],
+  "notes": [
+    {"type": "improvement", "severity": "low", "detail": "TestiPanel fetches GET /events/{id}/testi twice on mount (dev StrictMode). If the user types before the 2nd response arrives, their text is silently overwritten and 'Salva' sends empty fields (seen in a browser trace: PUT body all ''). Fix: guard the effect with an abort/ignore flag. Production builds are probably not affected."},
+    {"type": "note", "detail": "When the suite runs in parallel (xdist -n2), bursts of email sends hit provider 429 'email rate limit exceeded'. This matches the spec deviation. Serial runs (-n0) pass 31/31. The Phase 1 tests test_invite_send_wa and test_history_note_mancata only fail because of this burst."},
+    {"type": "note", "detail": "The full-session landing shows 'Al completo' on the session option. The 'Sessione al completo' text and the waiting-list button appear only after the user clicks Conferma."}
+  ],
+  "action_items": [],
+  "checks": [
+    {"criterion": "Branding & settings", "name": "test_tscheck_p2_branding.py", "lane": "backend", "status": "passed", "evidence": "GET /api/public/settings 200 with logo+privacy keys; PUT /api/settings as operatore -> 403"},
+    {"criterion": "Branding & settings", "name": "p2-branding-settings-privacy", "lane": "browser", "status": "passed", "evidence": "Run via the ingress URL. Logo aspect ratio 4.914 vs natural 4.914 (object-fit contain) on login, admin header and landing; Impostazioni has logo input, privacy input and tracking 'Non disponibile'; landing 'Informativa privacy' link opens privacy page with text"},
+    {"criterion": "Sessions & booking", "name": "test_tscheck_p2_sessions.py", "lane": "backend", "status": "passed", "evidence": "invalid session 422; confirm without session 422; full session 409 waitlist:true; re-confirm changes session_id + accompagnatori=2 reflected in GET /invitations/{id}"},
+    {"criterion": "Sessions & booking", "name": "p2-sessions-booking-modify", "lane": "browser", "status": "passed", "evidence": "UI session form shows end-before-start error, then adds the session; landing without a session shows 'Seleziona una sessione'; full session + Conferma shows 'Sessione al completo' + waitlist button; Modifica prenotazione companions=1 reflected in admin API"},
+    {"criterion": "Check-in session rules", "name": "test_tscheck_p2_checkin_session.py", "lane": "backend", "status": "passed", "evidence": "esito sessione_errata; forza=true -> valido, autorizzato_manualmente + fuori_fascia true"},
+    {"criterion": "Check-in session rules", "name": "p2-checkin-wrong-session-authorize", "lane": "browser", "status": "passed", "evidence": "Amber banner 'Sessione errata' with 'Sessione prenotata: Passata ...'; 'Autorizza comunque' -> Accesso autorizzato + fuori fascia; flags stored"},
+    {"criterion": "Advanced filters & clusters", "name": "test_tscheck_p2_filters.py", "lane": "backend", "status": "passed", "evidence": "candidates filtered by campagna+provincia / fascia return only own fixtures; cluster saved; preview totale 2 senza_consenso 1; exclusion creates 1 with session_id+canale_preferito; gia_invitati 1"},
+    {"criterion": "Advanced filters & clusters", "name": "p2-filters-cluster-preview", "lane": "browser", "status": "passed", "evidence": "campaign filter shows 3, +provincia SA shows 2; cluster saved and reapplied; preview totale 3 / senza consenso 2 / già invitati 0; manual removal -> 2; exclusion -> 1; invitation has session+email channel"},
+    {"criterion": "Invitation texts & printable", "name": "test_tscheck_p2_texts.py", "lane": "backend", "status": "passed", "evidence": "PUT testi 200; anteprima email_html has custom body, placeholders replaced; wa.me URL contains custom text + contact name"},
+    {"criterion": "Invitation texts & printable", "name": "p2-texts-preview-printable", "lane": "browser", "status": "passed", "evidence": "Anteprima WA/subject/email iframe show the custom text with placeholders replaced; wa.me link has the custom text + code; /stampa shows logo, name, session SessT, QR, code"},
+    {"criterion": "Landing extras", "name": "test_tscheck_p2_landing_extras.py", "lane": "backend", "status": "passed", "evidence": "calendar.ics has 18:30 Europe/Rome; assistenza 200 -> assistenza_aperte>=1; dati telefono updates contact + modifiche logged"},
+    {"criterion": "Landing extras", "name": "p2-landing-ics-assist-phone", "lane": "browser", "status": "passed", "evidence": "Google Calendar href is correct; downloaded .ics DTSTART is 18:30 Rome; assistance submitted -> admin badge 'Richiesta assistenza'; phone update persisted with modifiche entry"},
+    {"criterion": "Email tracking & reminder", "name": "test_tscheck_p2_tracking.py", "lane": "backend", "status": "passed", "evidence": "click 302 recorded with timestamp; open pixel recorded after a real send; bounce/consegna/reclamo disponibile=false; unsubscribe -> consenso_newsletter false; promemoria/invia twice -> inviati 1 then 0/gia_inviati 1; disable -> false. First parallel run failed with provider 429 rate limit; the serial rerun passed"},
+    {"criterion": "Email tracking & reminder", "name": "p2-tracking-unsub-reminder", "lane": "browser", "status": "passed", "evidence": "unsubscribe page confirms and sets consent false; detail dialog shows Click timestamp and 'Non disponibile'; 'Invia promemoria ora' -> 'inviati: 1', then 'inviati: 0 · già inviati: 1'; toggle disables reminder"},
+    {"criterion": "Waiting list & capacity + Phase 1 regression", "name": "test_tscheck_p2_waitlist.py", "lane": "backend", "status": "passed", "evidence": "cancel -> offer to pos.1; simula-scadenza -> offer moves to pos.2; 5 parallel confirms on 1 seat -> exactly one 200"},
+    {"criterion": "Waiting list & capacity + Phase 1 regression", "name": "p2-waitlist-offer-expire", "lane": "browser", "status": "passed", "evidence": "landing waitlist join; admin Lista d'attesa positions 1 and 2; after cancellation offer shown for pos.1; 'Simula scadenza' moves offer to pos.2"},
+    {"criterion": "Waiting list & capacity + Phase 1 regression", "name": "checkin-results-ui", "lane": "browser", "status": "passed", "evidence": "Phase 1 check re-run: valido / già utilizzato with time / non valido / evento diverso / annullato / manual search all pass. Full Phase 1 backend suite: 31/31 passed serially"}
+  ]
+}

@@ -1,0 +1,62 @@
+const TZ = "Europe/Rome";
+
+const dtf = new Intl.DateTimeFormat("it-IT", {
+  timeZone: TZ, day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+});
+
+export function fmtDateTime(iso) {
+  if (!iso) return "—";
+  return dtf.format(new Date(iso)).replace(",", "");
+}
+
+export function fmtTime(iso) {
+  return iso ? fmtDateTime(iso).slice(11) : "";
+}
+
+export function fmtDate(value) {
+  if (!value) return "—";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    const [y, m, d] = value.split("-");
+    return `${d}/${m}/${y}`;
+  }
+  return fmtDateTime(value).slice(0, 10);
+}
+
+export function toRomeInput(iso) {
+  if (!iso) return "";
+  const parts = Object.fromEntries(dtf.formatToParts(new Date(iso)).map((p) => [p.type, p.value]));
+  return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;
+}
+
+export const EVENT_STATI = {
+  in_preparazione: "In preparazione",
+  inviti_programmati: "Inviti programmati",
+  evento_aperto: "Evento aperto",
+  evento_concluso: "Evento concluso",
+  evento_annullato: "Evento annullato",
+  evento_archiviato: "Evento archiviato",
+};
+
+export const TIPOLOGIE = {
+  sfilata: "Sfilata",
+  presentazione_collezione: "Presentazione collezione",
+  open_day: "Open day",
+  trunk_show: "Trunk show",
+  incontro_riservato: "Incontro riservato",
+  iniziativa_promozionale: "Iniziativa promozionale",
+  altro: "Altro",
+};
+
+export const FONTI = { meta: "Meta", google_form: "Google Form", sito: "Sito", landing_page: "Landing page", manuale: "Manuale", import: "Import" };
+
+export const INVITO_STATI = {
+  da_inviare: "Da inviare",
+  inviato: "Inviato",
+  errore: "Errore",
+  confermato: "Confermato",
+  annullato: "Annullato",
+  entrato: "Entrato",
+  in_attesa: "In lista d'attesa",
+};
+
+export const CANALI = { email: "Email", whatsapp: "WhatsApp" };

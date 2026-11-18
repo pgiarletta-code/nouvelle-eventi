@@ -1,0 +1,47 @@
+{
+  "summary": "First full E2E run of Atelier Signore Phase 1 (JRN-1..31). Backend: 31/31 pytest pass (auth/roles/lockout, contacts CRUD+search/filter, CSV+XLSX import with dup, events validation/auto-code/6 stati/cover upload via object storage, add invitees + 'N già invitati esclusi', send-email (real Resend to delivered+test@resend.dev) / 'Email mancante', wa.me link + whatsapp record / 'Telefono mancante', landing confirm/cancel/QR decode (payload == PUBLIC_URL/invito/<token>), capacity 'Posti esauriti', 404 'Invito non trovato', evento annullato blocks confirm, check-in all 5 outcomes incl. QR URL path, search+register by id, parallel check-in exactly one valido, checkin_logs operatore+user_agent, contact events note + 'Mancata partecipazione', openapi). Frontend: all requested flows verified via Playwright (login/role redirects, contacts dialog error + create + import CSV/XLSX message, event form field errors + creation with cover + stato select persists, Aggiungi invitati dialog with sede filter/recipient count/already-invited note, Invia email/Errore Email mancante/WhatsApp <a> wa.me + record/disabled tooltip, landing full flow + Scarica QR download + capacity + not found + evento annullato, check-in operatore at 390x844 with all banners and counter, contact detail Eventi section). No critical bugs. Only minor/design issues found.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "CORS (server.py)", "issue": "CORS_ORIGINS='*' with allow_credentials=True: preflight from https://evil.example is reflected with Access-Control-Allow-Credentials: true. Low impact now (Bearer token, no cookies) but violates auth playbook (explicit origins)."},
+      {"endpoint": "POST /api/auth/login", "issue": "No httpOnly cookie set; token stored in localStorage (playbook expects httpOnly cookie). get_current_user already reads access_token cookie but login never sets it."},
+      {"endpoint": "GET /api/checkin/events/{id}/stats + event counters", "issue": "'Confermati' counts only invites with confermato_at; guests admitted without confirmation (e.g. INVI2027 inviato) increase Entrati but not Confermati -> UI shows 'Entrati: 4 / Confermati: 3'. Consider product decision (count entrati in denominator or label)."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "InvitationLanding companions", "issue": "In dev (React.StrictMode double useEffect) the second initial GET can resolve after the user clicks a companions button and resets acc to 0 -> confirm sent with 0 companions. Reproduced once when clicking immediately after render. Dev-only race, but easy fix: only setAcc on first load / ignore stale response (AbortController).", "selector": "[data-testid^='landing-companions-']", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "EventForm", "issues": ["Data inizio/fine use native <input type=datetime-local>: browser default picker and locale display (headless shows 06/10/2027, 06:00 PM) instead of shadcn calendar + dd/mm/yyyy HH:mm as required"]},
+      {"screen": "Dashboard status filter tabs (1920px)", "issues": ["Tab row overflows (scrollWidth 1081 > 880), 'Evento annullato' is cut and 'Evento archiviato' hidden behind the search box with no visible scroll affordance"]},
+      {"screen": "Admin layout at 390px", "issues": ["Header nav overflows horizontally (scrollWidth 479 vs 390), Check-in link and Esci button pushed off-screen (admin mobile not in Q-5 scope)"]},
+      {"screen": "Copy", "issues": ["'1 destinatari', '1 invitati aggiunti', '1 tentativi ripetuti' – singular forms not handled"]},
+      {"screen": "Check-in Cerca nome", "issues": ["After registering, the result row still shows 'Registra ingresso' button for an already-entered guest (click would just return 'Invito già utilizzato')"]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_atelier_phase1.py", "/app/test_reports/pytest/pytest_results.xml"],
+  "action_items": [
+    "Restrict CORS_ORIGINS to explicit frontend origin (or disable allow_credentials)",
+    "Optionally set httpOnly access_token cookie on login per auth playbook",
+    "Replace native datetime-local inputs with shadcn Calendar/Popover + time input displaying dd/mm/yyyy HH:mm",
+    "Fix dashboard filter tab overflow (wrap or visible scroll) and admin header overflow on mobile",
+    "Guard landing initial fetch from overwriting user companion selection",
+    "Decide whether 'Confermati' should include entrati without confirmation; handle Italian singular strings"
+  ],
+  "critical_code_review_comments": [
+    "Login lockout: count never resets after lock expiry unless success; after 15 min each single wrong attempt re-locks immediately for another 15 min (count stays >=5). Consider resetting count when locked_until has passed.",
+    "routes_contacts.py defines unused NoteIn class (dead code).",
+    "routes_events.list_events calls event_counters per event (N+1 queries) – fine for MVP, use aggregation later.",
+    "Check-in accepts invitations in stato da_inviare/errore (never sent) as valido – matches request for INVI2027 but confirm with product that never-sent invites should be admitted.",
+    "Confirm capacity uses per-process asyncio.Lock – OK for single worker, not safe with multiple uvicorn workers."
+  ],
+  "updated_files": ["/app/backend/tests/test_atelier_phase1.py"],
+  "success_rate": {"backend": "100% (31/31)", "frontend": "100% of requested flows (minor design issues only)"},
+  "seed_data_creation": "No seed scripts run. UI check-in test mutated seeded invitations (CONF2027, SPOSA27, INVI2027 -> entrato, CONF2027 tentativi_ripetuti) and added 7 checkin_logs on SFI-2027-01; these were restored from a pre-test mongoexport snapshot (invitations upserted, added logs deleted). All TEST_ contacts/events/invitations created by tests were deleted by id; uploaded cover file record soft-deleted (object remains in storage). Note on Chiara was saved on a TEST event invitation (deleted).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: cd /app/backend && python -m pytest tests/test_atelier_phase1.py -n 0 (self-cleaning, uses own TEST_ data, decodes QR with zxing-cpp pip package installed in this run). Seeded data is back to original state; tokens in /app/memory/test_credentials.md still valid. Seeded event dates are 2026 (SFI 17/10/2026). Emails sent only to delivered+...@resend.dev. Avoid wrong-password spam on admin email (lockout).",
+  "rca of the issue": "Landing companions reset: InvitationLanding useEffect fetch sets setAcc(r.data.accompagnatori||0) on every resolve; with StrictMode two fetches run and the later one overwrites the user's selection made after the first render."
+}

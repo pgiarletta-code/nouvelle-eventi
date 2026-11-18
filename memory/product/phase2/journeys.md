@@ -1,0 +1,26 @@
+# Phase 2 Journeys (Phase 1 journeys JRN-1…31 remain valid)
+
+- JRN-32 steps: open login, admin dashboard, a landing page. expected: official Atelier Signore logo shown, not stretched.
+- JRN-33 steps: add two sessions to an event; try one ending before start. expected: valid sessions listed; invalid blocked with field error.
+- JRN-34 steps: open landing of an event with sessions, confirm without choosing. expected: confirm blocked until a session is chosen; after choosing, status confermato with session shown.
+- JRN-35 steps: fill a session to capacity, another invitee tries it. expected: "Sessione al completo" and "Mettimi in lista d'attesa" offered.
+- JRN-36 steps: check in a guest booked for a different session than the current one. expected: amber "Sessione errata" with booked session; "Autorizza comunque" records entry flagged manual authorization.
+- JRN-37 steps: check in outside booked window. expected: entry recorded and flagged "fuori fascia" in history.
+- JRN-38 steps: filter invitees by data nozze entro date, lead ultimi 30 giorni, provincia, fascia valore, precedente evento, lead senza appuntamento. expected: each returns only matching seeded contacts.
+- JRN-39 steps: save a filter as cluster "Spose 2027 Campania", reuse on another event. expected: same contacts preselected.
+- JRN-40 steps: preview recipients including a duplicate phone, an already invited and a no-consent contact; tick "Escludi senza consenso"; remove one name manually. expected: counters for totale, duplicati, già invitati, senza consenso shown; excluded ones not added.
+- JRN-41 steps: assign session and channel while adding invitees. expected: invitations show assigned session and channel.
+- JRN-42 steps: edit email and WhatsApp texts with {nome} and {sessione}, click Anteprima. expected: preview shows real sample name and session.
+- JRN-43 steps: send email and open WhatsApp link after editing texts. expected: custom texts used with placeholders replaced.
+- JRN-44 steps: open "Versione stampabile". expected: printable page with logo, name, session, QR and code.
+- JRN-45 steps: confirmed invitee clicks "Modifica prenotazione", changes session and companions. expected: changes saved and visible in admin.
+- JRN-46 steps: click "Aggiungi al calendario". expected: .ics downloads with correct date/time Europe/Rome; Google Calendar link opens prefilled.
+- JRN-47 steps: send "Richiedi assistenza" message. expected: admin sees badge "Richiesta assistenza" with the text.
+- JRN-48 steps: open "Informativa privacy" from landing. expected: privacy text page shown.
+- JRN-49 steps: update phone on landing. expected: contact updated, change logged.
+- JRN-50 steps: send invite, simulate provider events (delivered, opened, clicked, bounced, unsubscribed). expected: each shown with timestamp in invitation and contact "Eventi"; unsubscribe sets newsletter consent off; unavailable events shown "Non disponibile".
+- JRN-51 steps: click "Invia promemoria ora" twice. expected: reminder emailed once per confermato invitee with email; second click sends 0 duplicates.
+- JRN-52 steps: disable reminder on event. expected: scheduled job skips that event.
+- JRN-53 steps: full event, invitee joins waiting list; a confirmed guest cancels. expected: waiting status with position; first in queue gets "Si è liberato un posto" email and can confirm.
+- JRN-54 steps: waiting invitee doesn't confirm within 24h (simulate). expected: seat offered to next in queue.
+- JRN-55 steps: 5 parallel confirms on 1 free seat. expected: exactly 1 confirmed.

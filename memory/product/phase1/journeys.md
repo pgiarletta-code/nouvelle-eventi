@@ -1,0 +1,33 @@
+# Phase 1 Journeys
+
+- JRN-1 steps: open app, log in as admin. expected: dashboard with events list in Italian.
+- JRN-2 steps: log in with wrong password. expected: "Credenziali non valide".
+- JRN-3 steps: log in as operatore, try to open contacts URL. expected: redirected to check-in screen; admin API returns 401/403 for operatore token.
+- JRN-4 steps: admin adds contact with only name. expected: "Inserisci almeno email o telefono"; with email it saves and appears in list.
+- JRN-5 steps: admin imports CSV with 5 rows, 1 duplicate of a seeded email. expected: "Importati 4 contatti, 1 duplicati saltati"; 4 new contacts in list. Same with .xlsx works.
+- JRN-6 steps: search contacts by surname, filter tipo=lead. expected: only matching contacts shown.
+- JRN-7 steps: admin creates event with all fields and uploads cover image. expected: event appears with auto code, stato "in preparazione", cover shown.
+- JRN-8 steps: create event with data fine before data inizio. expected: field error, not saved.
+- JRN-9 steps: change event stato to each of the 6 values. expected: badge updates and persists after reload.
+- JRN-10 steps: on event, filter contacts by sede, see count, add invitees; repeat including an already invited contact. expected: count shown before adding; invitations created "da inviare"; second time "1 già invitati esclusi".
+- JRN-11 steps: click "Invia email" on an invitation. expected: status "inviato", channel email, send date recorded; email delivered with link and QR (human checks look).
+- JRN-12 steps: send email to contact without email. expected: invitation "errore" with reason.
+- JRN-13 steps: click WhatsApp on invitation. expected: wa.me URL with phone and prefilled Italian text containing /invito/<token>; status inviato, channel whatsapp. Contact without phone: button disabled "Telefono mancante".
+- JRN-14 steps: open personal link, confirm with 2 companions. expected: guest name and event info shown; status "confermato"; QR and alternative code visible; admin counters "confermati" +1.
+- JRN-15 steps: decode the QR. expected: payload contains only token/URL, no name, email or phone.
+- JRN-16 steps: click "Scarica QR". expected: PNG downloaded.
+- JRN-17 steps: invitee clicks "Annulla partecipazione". expected: status "annullato" on page and in admin.
+- JRN-18 steps: event max 3, two invitees try to confirm with total over limit. expected: second gets "Posti esauriti".
+- JRN-19 steps: open /invito/unknown. expected: "Invito non trovato".
+- JRN-20 steps: set event "evento annullato", open landing. expected: status shown, no confirm button.
+- JRN-21 steps: operatore selects event, enters alt code of confirmed invitee. expected: green "Accesso autorizzato" with name and companions; "Entrati" +1; status "entrato".
+- JRN-22 steps: enter same code again. expected: amber "Invito già utilizzato" with first entry time; repeated attempt logged.
+- JRN-23 steps: enter random code. expected: red "Invito non valido".
+- JRN-24 steps: enter code from another event. expected: red "Evento diverso".
+- JRN-25 steps: enter code of cancelled invitation. expected: red "Invito annullato".
+- JRN-26 steps: search name, click "Registra ingresso". expected: same success as JRN-21.
+- JRN-27 steps: open camera scanner on phone, scan QR. expected: result within 3s (human verifies camera).
+- JRN-28 steps: two simultaneous check-in calls for same invite. expected: exactly one success, one "già utilizzato".
+- JRN-29 steps: admin opens contact checked in at JRN-21. expected: "Eventi" section shows event, send date, channel, status, access date/time, operator; note editable and saved.
+- JRN-30 steps: event concluso, contact invited but never entered. expected: contact "Eventi" shows "Mancata partecipazione".
+- JRN-31 steps: open check-in and landing at 390px width. expected: no horizontal scroll, result banner full width.
