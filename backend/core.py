@@ -147,7 +147,15 @@ async def get_current_user(request: Request) -> dict:
     user = await db.users.find_one({"_id": ObjectId(payload["sub"])})
     if not user:
         raise HTTPException(status_code=401, detail="Utente non trovato")
-    return {"id": str(user["_id"]), "email": user["email"], "name": user.get("name", ""), "role": user["role"]}
+    if user.get("attivo") is False:
+        raise HTTPException(status_code=401, detail="Utente disattivato")
+    return user_public(user)
+
+
+def user_public(user: dict) -> dict:
+    return {"id": str(user["_id"]), "email": user["email"], "name": user.get("name", ""), "role": user["role"],
+            "puo_fuori_lista": user["role"] == "admin" or bool(user.get("puo_fuori_lista")), "attivo": user.get("attivo", True) is not False,
+            "created_at": user.get("created_at")}
 
 
 async def require_admin(user: dict = Depends(get_current_user)) -> dict:

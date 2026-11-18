@@ -300,7 +300,7 @@ class TestCheckin:
 
         r = ck(valore=i0["alt_code"].lower())
         assert r["esito"] == "valido" and r["messaggio"] == "Accesso autorizzato" and r["accompagnatori"] == 1
-        assert r["stats"] == {"entrati": 1, "confermati": 1}
+        assert {k: r["stats"][k] for k in ("entrati", "confermati")} == {"entrati": 1, "confermati": 1}
         r = ck(valore=i0["alt_code"])
         assert r["esito"] == "gia_utilizzato" and r["messaggio"] == "Invito già utilizzato" and r["entrato_at"]
         assert ck(valore="ZZZZZZZ")["messaggio"] == "Invito non valido"

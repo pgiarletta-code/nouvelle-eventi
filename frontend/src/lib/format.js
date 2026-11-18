@@ -60,3 +60,19 @@ export const INVITO_STATI = {
 };
 
 export const CANALI = { email: "Email", whatsapp: "WhatsApp" };
+
+export const fmtPct = (v) => `${Number(v || 0).toLocaleString("it-IT", { maximumFractionDigits: 1 })}%`;
+
+export const ANOMALIE = { qr_illeggibile: "QR illeggibile", persona_diversa: "Persona diversa", comportamento: "Comportamento", altro: "Altro" };
+export const FU_TIPI = { chiamata: "Chiamata", appuntamento: "Appuntamento", preventivo: "Preventivo", vendita: "Vendita", altro: "Altro" };
+export const FU_STATI = { da_contattare: "Da contattare", fatto: "Fatto" };
+
+export async function downloadFile(api, url, filename) {
+  const { data } = await api.get(url, { responseType: "blob" });
+  const href = URL.createObjectURL(data);
+  const a = Object.assign(document.createElement("a"), { href, download: filename });
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(href);
+}

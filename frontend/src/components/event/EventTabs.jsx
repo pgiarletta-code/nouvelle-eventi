@@ -9,6 +9,8 @@ import InvitationsPanel from "@/components/event/InvitationsPanel";
 import SessionsPanel from "@/components/event/SessionsPanel";
 import WaitlistPanel from "@/components/event/WaitlistPanel";
 import TestiPanel from "@/components/event/TestiPanel";
+import AccessPanel from "@/components/event/AccessPanel";
+import ReportPanel from "@/components/event/ReportPanel";
 
 const Promemoria = ({ ev, onChange }) => {
   const [on, setOn] = useState(ev.promemoria_attivo !== false);
@@ -44,11 +46,15 @@ export default function EventTabs({ ev, onChange }) {
           <TabsTrigger value="sessioni" className={trig} data-testid="event-tab-sessioni">Sessioni ({ev.sessioni?.length || 0})</TabsTrigger>
           <TabsTrigger value="attesa" className={trig} data-testid="event-tab-attesa">Lista d'attesa ({ev.counters.in_attesa || 0})</TabsTrigger>
           <TabsTrigger value="testi" className={trig} data-testid="event-tab-testi">Testi invito</TabsTrigger>
+          <TabsTrigger value="accessi" className={trig} data-testid="event-tab-accessi">Accessi</TabsTrigger>
+          <TabsTrigger value="report" className={trig} data-testid="event-tab-report">Report</TabsTrigger>
         </TabsList>
         <TabsContent value="inviti"><InvitationsPanel eventId={ev.id} sessions={ev.sessioni || []} onChange={onChange} /></TabsContent>
         <TabsContent value="sessioni"><SessionsPanel eventId={ev.id} eventStart={toRomeInput(ev.data_inizio).slice(0, 10)} onChange={onChange} /></TabsContent>
         <TabsContent value="attesa"><WaitlistPanel eventId={ev.id} onChange={onChange} /></TabsContent>
         <TabsContent value="testi"><TestiPanel eventId={ev.id} /></TabsContent>
+        <TabsContent value="accessi"><AccessPanel ev={ev} onChange={onChange} /></TabsContent>
+        <TabsContent value="report"><ReportPanel eventId={ev.id} /></TabsContent>
       </Tabs>
     </section>
   );

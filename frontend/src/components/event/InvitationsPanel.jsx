@@ -44,6 +44,8 @@ const Row = ({ inv, selected, toggle, sendEmail, reload, openDetail }) => {
       </td>
       <td className="py-4 px-3">
         <InvitoBadge stato={inv.stato} testId={`invitation-status-${inv.alt_code}`} />
+        {inv.bloccato && <div className="mt-1 text-[10px] uppercase tracking-[0.14em] font-semibold text-[#991B1B]" data-testid={`invitation-blocked-${inv.alt_code}`}>Accesso bloccato</div>}
+        {inv.fuori_lista && <div className="mt-1 text-[10px] uppercase tracking-[0.14em] font-semibold text-[#92400E]" data-testid={`invitation-unlisted-${inv.alt_code}`}>Fuori lista</div>}
         {inv.stato === "errore" && inv.errore_motivo && <div className="text-xs text-[#991B1B] mt-1.5" data-testid={`invitation-error-${inv.alt_code}`}>{inv.errore_motivo}</div>}
       </td>
       <td className="py-4 px-3 text-xs text-[#57514A]">

@@ -5,6 +5,8 @@ import { useAuth } from "@/context/AuthContext";
 const links = [
   { to: "/", label: "Eventi", testId: "nav-eventi-link", end: true },
   { to: "/contatti", label: "Contatti", testId: "nav-contatti-link" },
+  { to: "/follow-up", label: "Follow-up", testId: "nav-followup-link" },
+  { to: "/utenti", label: "Utenti", testId: "nav-utenti-link" },
   { to: "/impostazioni", label: "Impostazioni", testId: "nav-impostazioni-link" },
 ];
 

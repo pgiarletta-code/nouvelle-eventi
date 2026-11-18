@@ -11,6 +11,8 @@ from core import EVENT_STATI, FONTI, db, normalize_phone, now_iso, oid, require_
 from models import Contact, ContactIn, Event, Invitation
 from templates import session_label, session_of
 from tracking import tracking_summary
+from routes_checkin import legacy_accessi
+from routes_followups import followups_out
 
 router = APIRouter(prefix="/contacts", tags=["contatti"], dependencies=[Depends(require_admin)])
 FASCE = ("bassa", "media", "alta", "premium")
@@ -98,6 +100,7 @@ async def contact_events(contact_id: str):
     invs = [Invitation.from_mongo(d) for d in await db.invitations.find({"contact_id": contact_id}).to_list(500)]
     events = {str(e["_id"]): Event.from_mongo(e) for e in
               await db.events.find({"_id": {"$in": [oid(i.event_id) for i in invs]}}).to_list(500)}
+    followups = await followups_out(await db.followups.find({"contact_id": contact_id}).sort("created_at", -1).to_list(1000))
     out = []
     for inv in invs:
         ev = events.get(inv.event_id)
@@ -114,6 +117,9 @@ async def contact_events(contact_id: str):
             "sessione": session_label(session_of(ev.to_mongo(), inv.out())) or None,
             "fuori_fascia": inv.checkin_fuori_fascia, "autorizzato_manualmente": inv.checkin_autorizzato_manualmente,
             "tracking_summary": tracking_summary(inv.out()), "promemoria_inviato_at": inv.promemoria_inviato_at,
+            "fuori_lista": inv.fuori_lista, "bloccato": inv.bloccato, "uscito_at": inv.uscito_at,
+            "punto_accesso": inv.checkin_punto_accesso, "accessi": legacy_accessi(inv.out()), "note_checkin": inv.note_checkin,
+            "followups": [f for f in followups if f["event_id"] == ev.id],
         })
     out.sort(key=lambda r: r["data_evento"] or "", reverse=True)
     return out

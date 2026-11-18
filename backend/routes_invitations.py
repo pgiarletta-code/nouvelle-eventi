@@ -117,3 +117,25 @@ async def update_note(invitation_id: str, body: NoteIn):
     if not doc:
         raise HTTPException(status_code=404, detail="Invito non trovato")
     return Invitation.from_mongo(doc).out()
+
+
+class BloccoIn(BaseModel):
+    motivo: str = ""
+
+
+@router.post("/{invitation_id}/blocca")
+async def block_invitation(invitation_id: str, body: BloccoIn):
+    doc = await db.invitations.find_one_and_update({"_id": oid(invitation_id)}, {"$set": {
+        "bloccato": True, "bloccato_at": now_iso(), "bloccato_motivo": body.motivo.strip()[:500]}}, return_document=True)
+    if not doc:
+        raise HTTPException(status_code=404, detail="Invito non trovato")
+    return await invitation_detail(invitation_id)
+
+
+@router.post("/{invitation_id}/sblocca")
+async def unblock_invitation(invitation_id: str):
+    doc = await db.invitations.find_one_and_update({"_id": oid(invitation_id)}, {"$set": {
+        "bloccato": False, "bloccato_at": None, "bloccato_motivo": ""}}, return_document=True)
+    if not doc:
+        raise HTTPException(status_code=404, detail="Invito non trovato")
+    return await invitation_detail(invitation_id)

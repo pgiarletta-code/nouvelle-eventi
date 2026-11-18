@@ -18,10 +18,11 @@ router = APIRouter(prefix="/events", tags=["eventi"], dependencies=[Depends(requ
 
 
 async def event_counters(event_id: str) -> dict:
-    invs = await db.invitations.find({"event_id": event_id}, {"stato": 1, "data_invio": 1, "confermato_at": 1, "accompagnatori": 1}).to_list(10000)
+    invs = await db.invitations.find({"event_id": event_id}, {"stato": 1, "data_invio": 1, "confermato_at": 1, "accompagnatori": 1, "fuori_lista": 1}).to_list(10000)
     confirmed = [i for i in invs if i.get("confermato_at") and i["stato"] in ("confermato", "entrato")]
     return {
-        "invitati": len(invs),
+        "invitati": sum(1 for i in invs if not i.get("fuori_lista")),
+        "fuori_lista": sum(1 for i in invs if i.get("fuori_lista")),
         "inviati": sum(1 for i in invs if i.get("data_invio")),
         "confermati": len(confirmed),
         "annullati": sum(1 for i in invs if i["stato"] == "annullato"),

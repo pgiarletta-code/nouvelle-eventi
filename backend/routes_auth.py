@@ -3,7 +3,7 @@ from datetime import datetime, timezone, timedelta
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
-from core import create_access_token, db, get_current_user, verify_password
+from core import create_access_token, db, get_current_user, user_public, verify_password
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -26,10 +26,11 @@ async def login(body: LoginIn):
         locked = (datetime.now(timezone.utc) + timedelta(minutes=15)).isoformat()
         await db.login_attempts.update_one({"identifier": email}, {"$inc": {"count": 1}, "$set": {"locked_until": locked}}, upsert=True)
         raise HTTPException(status_code=401, detail="Credenziali non valide")
+    if user.get("attivo") is False:
+        raise HTTPException(status_code=403, detail="Utente disattivato")
     await db.login_attempts.delete_one({"identifier": email})
     uid = str(user["_id"])
-    return {"token": create_access_token(uid, email, user["role"]),
-            "user": {"id": uid, "email": email, "name": user.get("name", ""), "role": user["role"]}}
+    return {"token": create_access_token(uid, email, user["role"]), "user": user_public(user)}
 
 
 @router.get("/me")

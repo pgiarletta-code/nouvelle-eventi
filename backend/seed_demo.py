@@ -43,12 +43,13 @@ def _session(sid, nome, start, end, cap):
 
 
 async def seed_users():
-    for email_key, pwd_key, name, role in (("ADMIN_EMAIL", "ADMIN_PASSWORD", "Amministrazione Atelier", "admin"),
-                                           ("OPERATOR_EMAIL", "OPERATOR_PASSWORD", "Operatore Ingresso", "operatore")):
+    for email_key, pwd_key, name, role, unlisted in (("ADMIN_EMAIL", "ADMIN_PASSWORD", "Amministrazione Atelier", "admin", True),
+                                                     ("OPERATOR_EMAIL", "OPERATOR_PASSWORD", "Operatore Ingresso", "operatore", False),
+                                                     ("OPERATOR2_EMAIL", "OPERATOR2_PASSWORD", "Accoglienza Atelier", "operatore", True)):
         email = os.environ[email_key].lower()
         if not await db.users.find_one({"email": email}):
-            await db.users.insert_one({"email": email, "password_hash": hash_password(os.environ[pwd_key]),
-                                       "name": name, "role": role, "created_at": now_iso()})
+            await db.users.insert_one({"email": email, "password_hash": hash_password(os.environ[pwd_key]), "attivo": True,
+                                       "name": name, "role": role, "puo_fuori_lista": unlisted, "created_at": now_iso()})
 
 
 async def _cover(event_id: str, url: str):

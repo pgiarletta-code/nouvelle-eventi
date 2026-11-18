@@ -1,3 +1,21 @@
+# Phase 3 – Accessi avanzati e report (REQ-79…REQ-104) — 18/11/2026
+
+## Implemented
+- Utenti page (admin): create operators/admins, flag "può registrare ospiti fuori lista", activate/deactivate, reset password; enforced on backend (403 / "Utente disattivato")
+- Access points per event + check-out toggle (tab Accessi); check-in stores access point; modes Ingresso / Check-out
+- Access history per invitation (accessi[]): primo accesso, accesso ripetuto (re-entry after exit), fuori fascia, autorizzato manualmente, fuori lista, check-out time; shown as tags in contact Eventi
+- Unlisted guest registration (match by email/phone or create contact fonte manuale), check-in notes, anomalies (QR illeggibile, persona diversa, comportamento, altro) listed on event page
+- Blocca/Sblocca accesso → scan shows red "Partecipante non autorizzato"
+- Live screen /live/:id (full-screen, polling 4s, Entrati/Confermati/Presenti in sala, per session, last 10 arrivals as "Nome C.", no contact data)
+- Report tab (counters + breakdown sede/sessione/canale/fonte), "Crea follow-up" from segment, follow-ups on contacts, Follow-up list page with filters and "Segna come fatto"
+- Excel export (openpyxl) sheets Invitati, Presenze, Riepilogo — admin only
+- Seed v3: SFI access points + checkout, Chiara multi-access history, fuori lista Alessia, blocked BLOC2027, anomaly, 2 follow-ups, operator accoglienza@ (authorized)
+- Tests: backend/tests/test_atelier_phase3.py (16 pass), phase1+2 44 pass
+
+## Backlog
+- P2: shadcn calendar instead of native date inputs; Phase 4 integrations (CRM API, nouvellewhatsapp, alt. email providers)
+
+
 # Phase 2 – Atelier Signore Gestione Eventi (REQ-44…REQ-78) — 18/11/2026
 
 ## Implemented

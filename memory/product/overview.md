@@ -44,7 +44,7 @@ Manage the full lifecycle of an Atelier Signore event (sfilata, open day, trunk 
 ## Phases
 - **Phase 1 – MVP**: core loop end to end (login, contacts + CSV, event, invite, send email/WhatsApp link, landing confirm + QR, check-in scan, contact history). F-1…F-11. Docs: [phase1/requirement.md](phase1/requirement.md), [phase1/journeys.md](phase1/journeys.md)
 - **Phase 2 – Inviti avanzati**: sessions, advanced clusters, invitation design per channel, landing extras, email tracking, reminder, waiting list, official branding. F-12…F-16, F-22, F-23, F-24. Docs: [phase2/requirement.md](phase2/requirement.md), [phase2/journeys.md](phase2/journeys.md)
-- **Phase 3 – Accessi avanzati e report**: F-17, F-18, F-25, F-26.
+- **Phase 3 – Accessi avanzati e report**: F-17, F-18, F-25, F-26. Docs: [phase3/requirement.md](phase3/requirement.md), [phase3/journeys.md](phase3/journeys.md)
 - **Phase 4 – Integrazioni esterne**: CRM API, SPOKI, other email providers. F-19…F-21 (need docs/keys from the client).
 
 ## UI/UX Rules

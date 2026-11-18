@@ -1,17 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { KeyRound, LayoutGrid, LogOut, QrCode, Search } from "lucide-react";
+import { AlertOctagon, KeyRound, LayoutGrid, LogIn, LogOut, QrCode, Search, StickyNote, UserPlus } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { api, errMsg } from "@/lib/api";
 import { fmtDateTime, INVITO_STATI } from "@/lib/format";
 import { Brand } from "@/components/AdminLayout";
 import QrScanner from "@/components/checkin/QrScanner";
 import ResultBanner from "@/components/checkin/ResultBanner";
+import { AnomalyDialog, NoteDialog, UnlistedDialog } from "@/components/checkin/CheckinDialogs";
 
 const TABS = [["qr", "Scansiona QR", QrCode], ["codice", "Codice", KeyRound], ["ricerca", "Cerca nome", Search]];
 
-const NameSearch = ({ eventId, onRegister, version }) => {
+const NameSearch = ({ eventId, onRegister, version, modalita }) => {
   const [q, setQ] = useState("");
   const [rows, setRows] = useState([]);
   useEffect(() => {
@@ -29,9 +30,11 @@ const NameSearch = ({ eventId, onRegister, version }) => {
               <div className="font-medium truncate">{r.nome} {r.cognome}</div>
               <div className="text-xs text-[#8C8379]">{INVITO_STATI[r.stato]}{r.sessione ? ` · ${r.sessione}` : ""}{r.accompagnatori ? ` · +${r.accompagnatori}` : ""}{r.entrato_at ? ` · ${fmtDateTime(r.entrato_at)}` : ""}</div>
             </div>
-            {r.stato === "entrato"
+            {modalita === "uscita"
+              ? <button onClick={() => onRegister(r.id)} className="btn-outline btn-sm py-3" data-testid={`checkin-checkout-button-${r.alt_code}`}>Registra uscita</button>
+              : r.stato === "entrato" && !r.uscito_at
               ? <span className="text-[10px] uppercase tracking-[0.14em] font-semibold text-[#92400E]" data-testid={`checkin-already-entered-${r.alt_code}`}>Già entrato</span>
-              : <button onClick={() => onRegister(r.id)} className="btn-primary btn-sm py-3" data-testid={`checkin-register-button-${r.alt_code}`}>Registra ingresso</button>}
+              : <button onClick={() => onRegister(r.id)} className="btn-primary btn-sm py-3" data-testid={`checkin-register-button-${r.alt_code}`}>{r.uscito_at ? "Registra rientro" : "Registra ingresso"}</button>}
           </div>
         ))}
       </div>
@@ -50,7 +53,22 @@ export default function CheckIn() {
   const [code, setCode] = useState("");
   const [result, setResult] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [punto, setPunto] = useState("");
+  const [modalita, setModalita] = useState("ingresso");
+  const [noteTarget, setNoteTarget] = useState(null);
+  const [anomalyTarget, setAnomalyTarget] = useState(null);
+  const [unlistedOpen, setUnlistedOpen] = useState(false);
   const bannerRef = useRef();
+  const cur = events.find((e) => e.id === eventId);
+  const punti = cur?.punti_accesso || [];
+
+  useEffect(() => {
+    if (!cur) return;
+    const saved = localStorage.getItem(`as_checkin_punto_${cur.id}`);
+    setPunto(cur.punti_accesso.includes(saved) ? saved : cur.punti_accesso[0] || "");
+    if (!cur.checkout_attivo) setModalita("ingresso");
+  }, [cur]);
+  const choosePunto = (v) => { setPunto(v); localStorage.setItem(`as_checkin_punto_${eventId}`, v); };
 
   useEffect(() => {
     api.get("/checkin/events").then(({ data }) => {
@@ -65,17 +83,21 @@ export default function CheckIn() {
     api.get(`/checkin/events/${eventId}/stats`).then((r) => setStats(r.data));
   }, [eventId]);
 
+  const showResult = (data) => {
+    setResult({ ...data, key: Date.now() });
+    setStats(data.stats);
+    navigator.vibrate?.(["valido", "uscita_registrata"].includes(data.esito) ? 80 : [60, 60, 60]);
+    setTimeout(() => bannerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+  };
+
   const submit = useCallback(async (payload) => {
     if (!eventId) return toast.error("Seleziona un evento");
     setBusy(true);
     try {
-      const { data } = await api.post("/checkin", { event_id: eventId, ...payload });
-      setResult({ ...data, key: Date.now() });
-      setStats(data.stats);
-      navigator.vibrate?.(data.esito === "valido" ? 80 : [60, 60, 60]);
-      setTimeout(() => bannerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+      const { data } = await api.post("/checkin", { event_id: eventId, modalita, punto_accesso: punto || null, ...payload });
+      showResult(data);
     } catch (e) { toast.error(errMsg(e)); } finally { setBusy(false); }
-  }, [eventId]);
+  }, [eventId, modalita, punto]);
 
   const submitCode = (e) => {
     e.preventDefault();
@@ -103,11 +125,38 @@ export default function CheckIn() {
             {events.map((e) => <option key={e.id} value={e.id}>{e.nome} · {fmtDateTime(e.data_inizio).slice(0, 10)}</option>)}
           </select>
         </div>
-        <div className="bg-[#141311] text-[#FAF8F5] px-5 py-5 flex items-center justify-between gap-3" data-testid="checkin-counter">
-          <span className="hidden sm:inline text-[10px] uppercase tracking-[0.24em] text-[#D9C291]">Presenze</span>
-          <span className="font-display text-2xl sm:text-4xl whitespace-nowrap mx-auto sm:mx-0" data-testid="checkin-counter-text">Entrati: {stats?.entrati ?? 0} / Confermati: {stats?.confermati ?? 0}</span>
+        {(punti.length > 0 || cur?.checkout_attivo) && (
+          <div className="grid gap-3 sm:grid-cols-2">
+            {punti.length > 0 && (
+              <label><span className="eyebrow block mb-2">Punto di accesso</span>
+                <select value={punto} onChange={(e) => choosePunto(e.target.value)} className="input-lux py-3" data-testid="checkin-access-point-select">
+                  {punti.map((p) => <option key={p} value={p}>{p}</option>)}
+                </select></label>
+            )}
+            {cur?.checkout_attivo && (
+              <div><span className="eyebrow block mb-2">Modalità</span>
+                <div className="grid grid-cols-2 border border-[#DDD2C1]" data-testid="checkin-mode-toggle">
+                  {[["ingresso", "Ingresso", LogIn], ["uscita", "Check-out", LogOut]].map(([k, label, Icon]) => (
+                    <button key={k} onClick={() => { setModalita(k); setResult(null); }} data-testid={`checkin-mode-${k}`}
+                      className={`py-3 flex items-center justify-center gap-2 text-[11px] uppercase tracking-[0.16em] ${modalita === k ? "bg-[#1A1816] text-[#FAF8F5]" : "bg-white text-[#57514A]"}`}><Icon size={14} />{label}</button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+        <div className="bg-[#141311] text-[#FAF8F5] px-5 py-5 flex flex-col sm:flex-row items-center justify-between gap-1 sm:gap-3" data-testid="checkin-counter">
+          <span className="hidden sm:inline text-[10px] uppercase tracking-[0.24em] text-[#D9C291]">{modalita === "uscita" ? "Check-out" : "Presenze"}</span>
+          <span className="font-display text-2xl sm:text-4xl whitespace-nowrap" data-testid="checkin-counter-text">Entrati: {stats?.entrati ?? 0} / Confermati: {stats?.confermati ?? 0}</span>
+          {cur?.checkout_attivo && <span className="text-xs uppercase tracking-[0.18em] text-[#D9C291]" data-testid="checkin-counter-presenti">In sala: {stats?.presenti ?? 0}</span>}
         </div>
         <div ref={bannerRef} className="scroll-mt-20"><ResultBanner result={result} onDismiss={() => setResult(null)} onAuthorize={() => submit({ invitation_id: result.invitation_id, metodo: "autorizzazione", forza: true })} /></div>
+        {result?.invitation_id && result?.ospite && (
+          <div className="grid grid-cols-2 gap-3" data-testid="checkin-result-actions">
+            <button className="btn-outline py-3" onClick={() => setNoteTarget(result)} data-testid="checkin-add-note-button"><StickyNote size={14} />Aggiungi nota</button>
+            <button className="btn-outline py-3" onClick={() => setAnomalyTarget(result)} data-testid="checkin-result-anomaly-button"><AlertOctagon size={14} />Segnala anomalia</button>
+          </div>
+        )}
         <div className="grid grid-cols-3 border border-[#DDD2C1]" role="tablist">
           {TABS.map(([k, label, Icon]) => (
             <button key={k} role="tab" onClick={() => setTab(k)} data-testid={`checkin-tab-${k}`}
@@ -124,8 +173,17 @@ export default function CheckIn() {
             <button type="submit" disabled={busy || !code.trim()} className="btn-primary w-full py-5 text-sm" data-testid="checkin-submit-button">{busy ? "Verifica…" : "Verifica codice"}</button>
           </form>
         )}
-        {tab === "ricerca" && eventId && <NameSearch eventId={eventId} version={result?.key} onRegister={(id) => submit({ invitation_id: id, metodo: "ricerca" })} />}
+        {tab === "ricerca" && eventId && <NameSearch eventId={eventId} version={result?.key} modalita={modalita} onRegister={(id) => submit({ invitation_id: id, metodo: "ricerca" })} />}
+        <div className="flex flex-wrap gap-3 pt-4 border-t border-[#EBE3D7]">
+          {user?.puo_fuori_lista && modalita === "ingresso" && (
+            <button className="btn-gold flex-1 py-4" onClick={() => setUnlistedOpen(true)} disabled={!eventId} data-testid="checkin-unlisted-button"><UserPlus size={14} />Registra ospite fuori lista</button>
+          )}
+          <button className="btn-ghost flex-1 py-4" onClick={() => setAnomalyTarget({})} disabled={!eventId} data-testid="checkin-anomaly-button"><AlertOctagon size={14} />Segnala anomalia</button>
+        </div>
       </main>
+      <NoteDialog target={noteTarget} onClose={() => setNoteTarget(null)} />
+      <AnomalyDialog target={anomalyTarget} eventId={eventId} onClose={() => setAnomalyTarget(null)} />
+      <UnlistedDialog open={unlistedOpen} onOpenChange={setUnlistedOpen} eventId={eventId} punto={punto} onDone={showResult} />
     </div>
   );
 }

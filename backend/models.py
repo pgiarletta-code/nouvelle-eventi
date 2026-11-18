@@ -51,6 +51,8 @@ class Event(BaseDocument):
     sessioni: list[dict] = Field(default_factory=list)
     testi: dict = Field(default_factory=dict)
     promemoria_attivo: bool = True
+    punti_accesso: list[str] = Field(default_factory=list)
+    checkout_attivo: bool = False
     created_at: str = Field(default_factory=now_iso)
 
 
@@ -86,6 +88,15 @@ class Invitation(BaseDocument):
     checkin_autorizzato_manualmente: bool = False
     tentativi_ripetuti: int = 0
     note_operatore: str = ""
+    checkin_punto_accesso: Optional[str] = None
+    uscito_at: Optional[str] = None
+    accesso_ripetuto: bool = False
+    accessi: list[dict] = Field(default_factory=list)
+    note_checkin: list[dict] = Field(default_factory=list)
+    fuori_lista: bool = False
+    bloccato: bool = False
+    bloccato_at: Optional[str] = None
+    bloccato_motivo: str = ""
     created_at: str = Field(default_factory=now_iso)
 
 
@@ -101,7 +112,35 @@ class CheckinLog(BaseDocument):
     user_agent: str = ""
     fuori_fascia: bool = False
     autorizzato_manualmente: bool = False
+    modalita: str = "ingresso"
+    punto_accesso: Optional[str] = None
+    accesso_ripetuto: bool = False
     at: str = Field(default_factory=now_iso)
+
+
+class Anomaly(BaseDocument):
+    event_id: str
+    invitation_id: Optional[str] = None
+    tipo: str
+    testo: str = ""
+    ospite: str = ""
+    operatore: str
+    operatore_id: str
+    at: str = Field(default_factory=now_iso)
+
+
+class FollowUp(BaseDocument):
+    contact_id: str
+    event_id: Optional[str] = None
+    tipo: str = "chiamata"
+    data: Optional[str] = None
+    esito: str = ""
+    nota: str = ""
+    stato: str = "da_contattare"
+    origine: str = "manuale"
+    creato_da: str = ""
+    fatto_at: Optional[str] = None
+    created_at: str = Field(default_factory=now_iso)
 
 
 class Cluster(BaseDocument):

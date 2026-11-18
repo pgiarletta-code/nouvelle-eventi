@@ -26,6 +26,10 @@ from routes_clusters import router as clusters_router  # noqa: E402
 from routes_sessions import router as sessions_router  # noqa: E402
 from routes_settings import router as settings_router  # noqa: E402
 from routes_tracking import router as tracking_router  # noqa: E402
+from routes_users import router as users_router  # noqa: E402
+from routes_reports import router as reports_router  # noqa: E402
+from routes_followups import router as followups_router  # noqa: E402
+from seed_phase3 import seed_phase3  # noqa: E402
 from apscheduler.schedulers.asyncio import AsyncIOScheduler  # noqa: E402
 from apscheduler.triggers.cron import CronTrigger  # noqa: E402
 from capacity import expire_offers  # noqa: E402
@@ -58,6 +62,9 @@ INDEXES: dict[str, list[IndexModel]] = {
     ],
     "clusters": [IndexModel([("nome", ASCENDING)], name="nome", unique=True)],
     "checkin_logs": [IndexModel([("event_id", ASCENDING), ("at", DESCENDING)], name="event_at")],
+    "anomalies": [IndexModel([("event_id", ASCENDING), ("at", DESCENDING)], name="event_at")],
+    "followups": [IndexModel([("event_id", ASCENDING), ("stato", ASCENDING)], name="event_stato"),
+                  IndexModel([("contact_id", ASCENDING)], name="contact_id")],
     "files": [IndexModel([("storage_path", ASCENDING)], name="storage_path")],
 }
 
@@ -82,7 +89,7 @@ async def root():
 
 
 for r in (auth_router, contacts_router, audience_router, events_router, sessions_router, invitations_router, public_router,
-          checkin_router, clusters_router, settings_router, tracking_router):
+          checkin_router, clusters_router, settings_router, tracking_router, users_router, reports_router, followups_router):
     api_router.include_router(r)
 app.include_router(api_router)
 
@@ -98,6 +105,7 @@ async def _startup_tasks():
     except Exception as e:
         logger.error(f"Storage init failed: {e}")
     await seed_demo()
+    await seed_phase3()
 
 
 @app.on_event("startup")

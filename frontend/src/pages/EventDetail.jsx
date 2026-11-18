@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { toast } from "sonner";
-import { CalendarDays, Camera, ExternalLink, MapPin, Pencil, ScanLine } from "lucide-react";
+import { CalendarDays, Camera, ExternalLink, FileSpreadsheet, MapPin, MonitorPlay, Pencil, ScanLine } from "lucide-react";
 import { api, assetUrl, errMsg } from "@/lib/api";
-import { EVENT_STATI, fmtDateTime } from "@/lib/format";
+import { downloadFile, EVENT_STATI, fmtDateTime } from "@/lib/format";
 import { EventBadge } from "@/components/StatusBadge";
 import { NSelect } from "@/components/ui-atelier";
 import EventTabs from "@/components/event/EventTabs";
@@ -15,6 +15,7 @@ const Counters = ({ c, max }) => (
         <div className="eyebrow mb-3">{l}</div>
         <div className="font-display text-4xl sm:text-5xl font-light" data-testid={`counter-${k}`}>{v}</div>
         {k === "confermati" && max ? <div className="text-[11px] text-[#8C8379] mt-1">{c.posti_confermati} / {max} posti</div> : null}
+        {k === "entrati" && c.fuori_lista ? <div className="text-[11px] text-[#8C8379] mt-1" data-testid="counter-entrati-fuori-lista">di cui {c.fuori_lista} fuori lista</div> : null}
       </div>
     ))}
   </div>
@@ -28,7 +29,14 @@ export default function EventDetail() {
   const { id } = useParams();
   const [ev, setEv] = useState(null);
   const [uploading, setUploading] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const fileRef = useRef();
+
+  const exportXlsx = async () => {
+    setExporting(true);
+    try { await downloadFile(api, `/events/${id}/export.xlsx`, `${ev.codice}-report.xlsx`); toast.success("Excel esportato"); }
+    catch (e) { toast.error(errMsg(e, "Esportazione non riuscita")); } finally { setExporting(false); }
+  };
 
   const load = useCallback(() => api.get(`/events/${id}`).then((r) => setEv(r.data)), [id]);
   useEffect(() => { load(); }, [load]);
@@ -80,6 +88,8 @@ export default function EventDetail() {
           <div className="flex flex-wrap gap-3 mt-auto">
             <Link to={`/eventi/${id}/modifica`} className="btn-outline" data-testid="event-edit-button"><Pencil size={13} />Modifica</Link>
             <Link to={`/check-in?evento=${id}`} className="btn-gold" data-testid="event-open-checkin-button"><ScanLine size={13} />Apri check-in</Link>
+            <a href={`/live/${id}`} target="_blank" rel="noreferrer" className="btn-outline" data-testid="event-live-screen-button"><MonitorPlay size={13} />Schermo live</a>
+            <button className="btn-outline" onClick={exportXlsx} disabled={exporting} data-testid="event-export-excel-button"><FileSpreadsheet size={13} />{exporting ? "Esportazione…" : "Esporta Excel"}</button>
           </div>
         </div>
       </section>

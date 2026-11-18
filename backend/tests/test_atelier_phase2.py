@@ -182,7 +182,7 @@ class TestWaitlist:
 class TestCheckinSessions:
     def test_sessions(self, admin, oper):
         now = datetime.now(ROME)
-        if now.hour < 2 or now.hour > 18:
+        if now.hour < 2 or now.hour >= 18:
             pytest.skip("needs same-day window")
         day = now.date().isoformat()
         h = lambda d: (now + timedelta(hours=d)).strftime("%H:%M")  # noqa: E731

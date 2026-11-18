@@ -13,6 +13,9 @@ import CheckIn from "@/pages/CheckIn";
 import Invito from "@/pages/Invito";
 import StampaInvito from "@/pages/StampaInvito";
 import Impostazioni from "@/pages/Impostazioni";
+import Utenti from "@/pages/Utenti";
+import FollowUp from "@/pages/FollowUp";
+import LiveScreen from "@/pages/LiveScreen";
 import { Disiscrizione, Privacy } from "@/pages/PublicPages";
 
 function App() {
@@ -27,6 +30,7 @@ function App() {
             <Route path="/privacy" element={<Privacy />} />
             <Route path="/disiscrizione/:token" element={<Disiscrizione />} />
             <Route path="/check-in" element={<RequireRole roles={["admin", "operatore"]}><CheckIn /></RequireRole>} />
+            <Route path="/live/:id" element={<RequireRole roles={["admin"]}><LiveScreen /></RequireRole>} />
             <Route element={<RequireRole roles={["admin"]}><AdminLayout /></RequireRole>}>
               <Route path="/" element={<Dashboard />} />
               <Route path="/eventi/nuovo" element={<EventForm />} />
@@ -35,6 +39,8 @@ function App() {
               <Route path="/contatti" element={<Contacts />} />
               <Route path="/contatti/:id" element={<ContactDetail />} />
               <Route path="/impostazioni" element={<Impostazioni />} />
+              <Route path="/utenti" element={<Utenti />} />
+              <Route path="/follow-up" element={<FollowUp />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

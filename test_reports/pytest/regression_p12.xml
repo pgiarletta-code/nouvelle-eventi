@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="45" time="18.722" timestamp="2026-11-18T17:51:40.118534+00:00" hostname="agent-env-ffc86825-f92c-4fee-9dde-083836692ef9"><testcase classname="tests.test_atelier_phase1.TestAuth" name="test_admin_login" time="0.336" /><testcase classname="tests.test_atelier_phase1.TestAuth" name="test_operatore_login" time="0.400" /><testcase classname="tests.test_atelier_phase1.TestEvents" name="test_create_auto_code_default_stato" time="0.740" /><testcase classname="tests.test_atelier_phase1.TestAuth" name="test_wrong_password_and_lockout" time="1.248" /><testcase classname="tests.test_atelier_phase1.TestEvents" name="test_end_before_start" time="0.095" /><testcase classname="tests.test_atelier_phase1.TestEvents" name="test_missing_required" time="0.092" /><testcase classname="tests.test_atelier_phase1.TestEvents" name="test_stato_changes_persist" time="1.404" /><testcase classname="tests.test_atelier_phase1.TestAuth" name="test_bcrypt_hash" time="0.002" /><testcase classname="tests.test_atelier_phase1.TestEvents" name="test_cover_upload" time="0.760" /><testcase classname="tests.test_atelier_phase1.TestAuth" name="test_operatore_forbidden[/contacts]" time="0.475" /><testcase classname="tests.test_atelier_phase1.TestAuth" name="test_operatore_forbidden[/events]" time="0.081" /><testcase classname="tests.test_atelier_phase1.TestAuth" name="test_operatore_forbidden[/contacts/meta]" time="0.089" /><testcase classname="tests.test_atelier_phase1.TestAuth" name="test_anonymous_401[/contacts]" time="0.147" /><testcase classname="tests.test_atelier_phase1.TestAuth" name="test_anonymous_401[/events]" time="0.131" /><testcase classname="tests.test_atelier_phase1.TestAuth" name="test_anonymous_401[/checkin/events]" time="0.131" /><testcase classname="tests.test_atelier_phase1.TestAuth" name="test_anonymous_401[/auth/me]" time="0.136" /><testcase classname="tests.test_atelier_phase1.TestContacts" name="test_name_only_rejected" time="0.085" /><testcase classname="tests.test_atelier_phase1.TestContacts" name="test_create_search_filter" time="0.705" /><testcase classname="tests.test_atelier_phase1.TestAuth" name="test_operatore_checkin_events" time="0.084" /><testcase classname="tests.test_atelier_phase1.TestAuth" name="test_openapi" time="0.172" /><testcase classname="tests.test_atelier_phase1.TestLanding" name="test_confirm_qr_cancel" time="1.885" /><testcase classname="tests.test_atelier_phase1.TestContacts" name="test_import_csv" time="0.088" /><testcase classname="tests.test_atelier_phase1.TestContacts" name="test_import_xlsx" time="0.135" /><testcase classname="tests.test_atelier_phase2.TestAudience" name="test_filters" time="1.267" /><testcase classname="tests.test_atelier_phase1.TestLanding" name="test_capacity" time="0.757" /><testcase classname="tests.test_atelier_phase2.TestAudience" name="test_preview_sfi_select_all" time="0.323" /><testcase classname="tests.test_atelier_phase2.TestAudience" name="test_add_with_exclusions_and_cluster" time="1.220" /><testcase classname="tests.test_atelier_phase1.TestLanding" name="test_unknown" time="0.177" /><testcase classname="tests.test_atelier_phase1.TestLanding" name="test_event_annullato" time="0.779" /><testcase classname="tests.test_atelier_phase1.TestContactEvents" name="test_history_note_mancata" time="1.004" /><testcase classname="tests.test_atelier_phase1.TestCheckin" name="test_checkin_outcomes" time="2.259"><failure message="AssertionError: assert {'entrati': 1...'presenti': 1} == {'entrati': 1...onfermati': 1}&#10;  &#10;  Omitting 2 identical items, use -vv to show&#10;  Left contains 1 more item:&#10;  {'presenti': 1}&#10;  Use -v to get more diff">self = &lt;test_atelier_phase1.TestCheckin object at 0xf8b8c5a62a50&gt;
+admin = &lt;requests.sessions.Session object at 0xf8b8c5a574d0&gt;
+oper = &lt;requests.sessions.Session object at 0xf8b8c40ea5d0&gt;
+
+    def test_checkin_outcomes(self, admin, oper):
+        ev = mk_event(admin)
+        ev2 = mk_event(admin)
+        cs = [mk_contact(admin, email=f"test_{RUN}_ck{i}@example.com", cognome=f"TESTCk{RUN}{i}") for i in range(5)]
+        invs = invite(admin, ev["id"], [c["id"] for c in cs[:4]])
+        other = invite(admin, ev2["id"], [cs[4]["id"]])[cs[4]["id"]]
+        i0, i1, i2, i3 = (invs[c["id"]] for c in cs[:4])
+        requests.post(f"{API}/public/invitations/{i0['token']}/confirm", json={"accompagnatori": 1})
+        requests.post(f"{API}/public/invitations/{i2['token']}/cancel")
+    
+        def ck(**kw):
+            r = oper.post(f"{API}/checkin", json={"event_id": ev["id"], "metodo": "codice", **kw})
+            assert r.status_code == 200, r.text
+            return r.json()
+    
+        r = ck(valore=i0["alt_code"].lower())
+        assert r["esito"] == "valido" and r["messaggio"] == "Accesso autorizzato" and r["accompagnatori"] == 1
+&gt;       assert r["stats"] == {"entrati": 1, "confermati": 1}
+E       AssertionError: assert {'entrati': 1...'presenti': 1} == {'entrati': 1...onfermati': 1}
+E         
+E         Omitting 2 identical items, use -vv to show
+E         Left contains 1 more item:
+E         {'presenti': 1}
+E         Use -v to get more diff
+
+tests/test_atelier_phase1.py:303: AssertionError</failure></testcase><testcase classname="tests.test_atelier_phase1.TestContactEvents" name="test_seeded_martina" time="0.165" /><testcase classname="tests.test_atelier_phase2.TestCheckinSessions" name="test_sessions" time="0.820"><failure message="AssertionError: {&quot;detail&quot;:{&quot;message&quot;:&quot;Correggi i campi evidenziati&quot;,&quot;fields&quot;:{&quot;data_fine&quot;:&quot;La data di fine non può essere precedente alla data di inizio&quot;}}}&#10;assert 422 == 200&#10; +  where 422 = &lt;Response [422]&gt;.status_code">self = &lt;test_atelier_phase2.TestCheckinSessions object at 0xff5dccd4a1d0&gt;
+admin = &lt;requests.sessions.Session object at 0xff5dccd26310&gt;
+oper = &lt;requests.sessions.Session object at 0xff5dcc37fd90&gt;
+
+    def test_sessions(self, admin, oper):
+        now = datetime.now(ROME)
+        if now.hour &lt; 2 or now.hour &gt; 18:
+            pytest.skip("needs same-day window")
+        day = now.date().isoformat()
+        h = lambda d: (now + timedelta(hours=d)).strftime("%H:%M")  # noqa: E731
+&gt;       ev = mk_event(admin, data_inizio=f"{day}T{h(-2)}", data_fine=f"{day}T{h(5.5)}")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_atelier_phase2.py:189: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+admin = &lt;requests.sessions.Session object at 0xff5dccd26310&gt;
+kw = {'data_inizio': '2026-11-18T16:51', 'data_fine': '2026-11-18T00:21'}
+
+    def mk_event(admin, **kw):
+        body = {"nome": f"TEST_Ev {RUN}", "sede": "Salerno", "data_inizio": "2027-05-10T10:00", "data_fine": "2027-05-10T20:00",
+                "tipologia": "sfilata", "stato": "evento_aperto", **kw}
+        r = admin.post(f"{API}/events", json=body)
+&gt;       assert r.status_code == 200, r.text
+E       AssertionError: {"detail":{"message":"Correggi i campi evidenziati","fields":{"data_fine":"La data di fine non può essere precedente alla data di inizio"}}}
+E       assert 422 == 200
+E        +  where 422 = &lt;Response [422]&gt;.status_code
+
+tests/test_atelier_phase2.py:71: AssertionError</failure></testcase><testcase classname="tests.test_atelier_phase2.TestCheckinSessions" name="test_seeded_codes" time="0.525" /><testcase classname="tests.test_atelier_phase1.TestCheckin" name="test_parallel_checkin" time="0.606" /><testcase classname="tests.test_atelier_phase1.TestInvitations" name="test_add_send_flow" time="1.355" /><testcase classname="tests.test_atelier_phase2.TestWaitlist" name="test_flow" time="2.825" /><testcase classname="tests.test_atelier_phase2.TestSessions" name="test_validation_and_confirm" time="1.255" /><testcase classname="tests.test_atelier_phase2.TestAtomicCapacity" name="test_q9_parallel" time="1.275" /><testcase classname="tests.test_atelier_phase2.TestWaitlist" name="test_offer_moves_to_next" time="2.292" /><testcase classname="tests.test_atelier_phase2.TestPublicExtras" name="test_extras" time="2.580" /><testcase classname="tests.test_atelier_phase2.TestTesti" name="test_custom_texts" time="0.744" /><testcase classname="tests.test_atelier_phase2.TestSettings" name="test_settings" time="1.121" /><testcase classname="tests.test_atelier_phase2.TestReminders" name="test_reminders" time="1.400" /><testcase classname="tests.test_atelier_phase2.TestContactFields" name="test_fields_and_import" time="0.324" /></testsuite></testsuites>
