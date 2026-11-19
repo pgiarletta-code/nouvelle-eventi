@@ -1,0 +1,21 @@
+{
+  "iteration": 8,
+  "phase": "6",
+  "passed": 7,
+  "failed": 0,
+  "bugs": [],
+  "action_items": [
+    {"type": "note", "severity": "low", "detail": "The first run of p6-demo-request-platform got a 429 because the main agent's earlier submits had used up the rate limit for this IP (5 rows at 12:27). As the briefing instructed, I removed the scope=demo rate_limits rows for those 2 IPs and the check passed on rerun. This is rate-limit residue, not a bug."},
+    {"type": "test_fix", "severity": "low", "detail": "test_tscheck_p5_links_jobs.py built the expected link from the shell's PUBLIC_APP_URL, which ends with a slash (the app strips it), so it expected a double slash. I fixed the test with rstrip('/'). The app's link was already correct."}
+  ],
+  "retest_needed": false,
+  "checks": [
+    {"criterion": "Demo request + Login routing + Typography email (JRN-116..119,113,114,109)", "name": "test_tscheck_p6_demo.py", "lane": "backend", "status": "passed", "evidence": "6 passed: POST /api/public/demo-requests 200 'Grazie! Ti contatteremo a breve', listed stato=nuova, PATCH->contattata persists; missing azienda/consenso/bad email 422 with fields and nothing stored; 6th submit 429 'Troppi tentativi, riprova più tardi'; tenant admin GET /platform/demo-requests 403; invitation anteprima email_html every font-family starts with Jost, no weight<400; login next area/piattaforma/scegli-cliente, wrong pwd 'Credenziali non valide'"},
+    {"criterion": "Landing page + Typography (JRN-111,112,122,109)", "name": "p6-landing-anchors-seo-font", "lane": "browser", "status": "passed", "evidence": "hero image, Richiedi una demo, Accedi; anchors scroll into view: 8 features, 4 steps, 3 sectors; title/meta description/og:image present; 152/152 text elements use Jost, 0 with weight<400"},
+    {"criterion": "Login home (JRN-113,114,115) + Typography on /eventi", "name": "p6-login-home-redirects", "lane": "browser", "status": "passed", "evidence": "photo, form, link back to '/'; wrong credentials show 'Credenziali non valide'; admin goes to /eventi (all elements Jost, none <400); '/' then shows 'Vai all'area'"},
+    {"criterion": "Demo request UI (JRN-116,117,119)", "name": "p6-demo-request-platform", "lane": "browser", "status": "passed", "evidence": "empty submit shows azienda and consenso errors; valid submit shows 'Grazie! Ti contatteremo a breve'; superadmin Richieste demo row stato nuova, changed to contattata, still contattata after reload. The first run got a 429 from rate-limit residue (see action_items)."},
+    {"criterion": "Mobile (JRN-120)", "name": "p6-mobile-overflow", "lane": "browser", "status": "passed", "evidence": "390px: scrollWidth <= innerWidth on / and /login; mobile menu opens"},
+    {"criterion": "Regressions (JRN-121): tenant URLs/legacy redirects", "name": "p5-public-urls-legacy-wrongslug", "lane": "browser", "status": "passed", "evidence": "rerun of persisted check passed"},
+    {"criterion": "Regressions (JRN-121): check-in", "name": "checkin-results-ui", "lane": "browser", "status": "passed", "evidence": "rerun of persisted check passed; the full backend suite (26 tests, including the p5 suites) also passes"}
+  ]
+}

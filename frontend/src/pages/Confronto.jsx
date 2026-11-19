@@ -17,7 +17,7 @@ const MainTable = ({ d }) => (
         {Object.entries(d.colonne).map(([k, label]) => (
           <tr key={k} className="border-t border-[#EBE3D7]">
             <td className="py-3 px-5 eyebrow">{label}</td>
-            {d.eventi.map((e) => <td key={e.id} className="py-3 px-5 font-display text-2xl font-light" data-testid={`confronto-${k}-${e.codice}`}>{cellVal(k, e.counters[k])}</td>)}
+            {d.eventi.map((e) => <td key={e.id} className="py-3 px-5 font-display text-2xl font-normal" data-testid={`confronto-${k}-${e.codice}`}>{cellVal(k, e.counters[k])}</td>)}
           </tr>
         ))}
       </tbody>

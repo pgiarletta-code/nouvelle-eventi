@@ -1,11 +1,39 @@
 import { useEffect, useState } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
-import { ArrowRight } from "lucide-react";
+import { Link, Navigate, useNavigate } from "react-router-dom";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { homeFor, useAuth } from "@/context/AuthContext";
 import { errMsg } from "@/lib/api";
 import { applyTheme, PLATFORM_THEME } from "@/lib/brand";
 import { PlatformLogo } from "@/components/PlatformBrand";
 
+const PHOTO = "/landing/login-bridal-runway.webp";
+const PHOTO_SM = "/landing/login-bridal-runway-sm.webp";
+
+const PhotoPanel = () => (
+  <div className="relative hidden lg:block overflow-hidden bg-[#1B2A5E]" data-testid="login-platform-panel">
+    <img src={PHOTO} alt="Sfilata sposa in un atelier, ospiti in sala" className="absolute inset-0 h-full w-full object-cover object-center scale-[1.02]" fetchPriority="high" data-testid="login-photo" />
+    <div className="absolute inset-0 bg-gradient-to-t from-[#0E1736]/90 via-[#1B2A5E]/35 to-[#1B2A5E]/10" />
+    <div className="relative h-full flex flex-col justify-between p-12 xl:p-16 text-white">
+      <PlatformLogo className="h-24 xl:h-28 w-fit drop-shadow-[0_10px_30px_rgba(0,0,0,0.45)]" variant="full-white" />
+      <div className="max-w-xl fade-up">
+        <p className="text-xs uppercase tracking-[0.3em] text-[#5EEAD4] mb-4 font-medium">Ogni invito, un'emozione</p>
+        <p className="text-4xl xl:text-5xl leading-[1.1] font-semibold">Dal primo invito all'ultimo ospite in sala.</p>
+        <p className="mt-5 text-base text-white/85 max-w-md">Inviti digitali, conferme, check-in con QR e report: tutto quello che serve per eventi che si ricordano.</p>
+      </div>
+    </div>
+  </div>
+);
+
+const MobilePhoto = () => (
+  <div className="relative lg:hidden h-56 sm:h-72 overflow-hidden bg-[#1B2A5E]" data-testid="login-photo-mobile">
+    <img src={PHOTO_SM} alt="" className="absolute inset-0 h-full w-full object-cover object-[50%_30%]" fetchPriority="high" />
+    <div className="absolute inset-0 bg-gradient-to-t from-[#0E1736]/85 to-[#1B2A5E]/10" />
+    <div className="absolute bottom-5 left-5 right-5 flex items-end justify-between gap-4 text-white">
+      <PlatformLogo className="h-16" variant="full-white" />
+      <p className="text-sm font-medium text-right max-w-[11rem] leading-snug">Dal primo invito all'ultimo ospite in sala.</p>
+    </div>
+  </div>
+);
 
 export default function Login() {
   const { user, login } = useAuth();
@@ -33,22 +61,18 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-[1.1fr_1fr]">
-      <div className="relative hidden lg:flex flex-col justify-between overflow-hidden bg-[#1B2A5E] p-14 text-white" data-testid="login-platform-panel">
-        <div className="absolute -right-32 -top-32 h-96 w-96 rounded-full bg-[#12B886]/25 blur-3xl" />
-        <div className="absolute -left-20 bottom-0 h-80 w-80 rounded-full bg-[#2F6BFF]/25 blur-3xl" />
-        <div className="relative fade-up"><PlatformLogo className="h-52 drop-shadow-[0_20px_40px_rgba(0,0,0,0.35)]" variant="full-white" /></div>
-        <div className="relative fade-up">
-          <p className="text-[11px] uppercase tracking-[0.3em] text-[#5EEAD4] mb-4">Piattaforma eventi</p>
-          <p className="text-3xl xl:text-4xl leading-tight font-semibold max-w-lg">Inviti, iscrizioni e check-in per ogni cliente, in un unico posto.</p>
-        </div>
-      </div>
-      <div className="flex items-center justify-center px-6 py-16 sm:px-12">
+    <div className="min-h-screen lg:grid lg:grid-cols-[1.15fr_1fr] bg-white">
+      <PhotoPanel />
+      <MobilePhoto />
+      <div className="flex items-center justify-center px-5 py-10 sm:px-12 lg:py-16">
         <form onSubmit={submit} className="w-full max-w-sm fade-up" data-testid="login-form">
-          <PlatformLogo className="h-12" />
-          <div className="h-px w-24 my-10 bg-gradient-to-r from-[#12B886] to-transparent" />
-          <h1 className="font-display text-4xl sm:text-5xl font-normal mb-3">Accedi</h1>
-          <p className="text-sm text-[#736B63] mb-10">Area riservata a Studio Nouvelle, agli staff dei clienti e agli operatori di ingresso.</p>
+          <Link to="/" className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.18em] font-medium text-[#1B2A5E] hover:text-[#12B886] transition-colors mb-10" data-testid="login-discover-link">
+            <ArrowLeft size={14} />Scopri Nouvelle Eventi
+          </Link>
+          <PlatformLogo className="h-11 hidden lg:block" />
+          <div className="h-px w-24 my-8 bg-gradient-to-r from-[#12B886] to-transparent hidden lg:block" />
+          <h1 className="font-display text-4xl sm:text-5xl mb-3 text-[#1B2A5E]">Accedi</h1>
+          <p className="text-[15px] text-[#4B5563] mb-9">Area riservata a Studio Nouvelle, agli staff dei clienti e agli operatori di ingresso.</p>
           <label className="block mb-6">
             <span className="eyebrow block mb-2">Email</span>
             <input type="email" required autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} className="input-lux" data-testid="login-email-input" />

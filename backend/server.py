@@ -16,6 +16,7 @@ from starlette.middleware.cors import CORSMiddleware  # noqa: E402
 from core import client, for_each_tenant, raw_db, set_tenant  # noqa: E402
 from migrate_tenancy import fix_tenant_defaults, ensure_default_tenant, ensure_superadmin, migrate_to_tenancy  # noqa: E402
 from routes_platform import router as platform_router  # noqa: E402
+from routes_demo import router as demo_router  # noqa: E402
 from seed_phase5 import seed_phase5  # noqa: E402
 from routes_auth import router as auth_router  # noqa: E402
 from routes_checkin import router as checkin_router  # noqa: E402
@@ -82,6 +83,7 @@ INDEXES: dict[str, list[IndexModel]] = {
     "memberships": [IndexModel([("user_id", ASCENDING), ("tenant_id", ASCENDING)], name="user_tenant", unique=True),
                     IndexModel([("tenant_id", ASCENDING)], name="tenant_id")],
     "audit_log": [IndexModel([("tenant_id", ASCENDING), ("at", DESCENDING)], name="tenant_at")],
+    "demo_requests": [IndexModel([("created_at", DESCENDING)], name="created_at"), IndexModel([("stato", ASCENDING)], name="stato")],
 }
 LEGACY_INDEXES = {"events": ["codice"], "invitations": ["alt_code"], "clusters": ["nome"], "contacts": ["email", "telefono_norm"]}
 
@@ -112,7 +114,7 @@ async def root():
 
 
 for r in (auth_router, contacts_router, audience_router, events_router, sessions_router, invitations_router, public_router,
-          checkin_router, clusters_router, settings_router, tracking_router, users_router, reports_router, followups_router, confronto_router, registration_router, platform_router):
+          checkin_router, clusters_router, settings_router, tracking_router, users_router, reports_router, followups_router, confronto_router, registration_router, platform_router, demo_router):
     api_router.include_router(r)
 app.include_router(api_router)
 

@@ -1,0 +1,44 @@
+{
+  "summary": "Phase 6 tested on backend and frontend. Backend: new pytest file test_atelier_phase6.py, 11/11 passing. It covers demo request validation, the platform endpoints returning 403/401 for tenant admins and anonymous users, the create→list→PATCH stato→filter flow, a 6th request getting 429 'Troppi tentativi, riprova più tardi', login next routing, openapi, the public invitation, SEO HTML and og-image. Frontend checks on '/': all sections render, 8 feature cards, 4 steps, 3 sectors, all 14 images load, the 4 header anchors smooth-scroll to their sections (top=80), and Accedi→/login changes to \"Vai all'area\"→/eventi or /piattaforma when logged in. Mobile at 390px: the menu opens with its anchors and access button and there is no horizontal overflow on '/' or '/login'. Demo form: inline errors and a successful submission work. The Piattaforma Richieste demo tab shows the row, the stato select persists across reload, and the filters work. /login shows the right photo on desktop and mobile, and all 4 login redirects are correct. Typography: Jost with weight >=400 everywhere checked except 2 spans on the live screen (fixed). Legacy redirects and the 'Pagina non disponibile' page for a wrong slug work. Main problem: the demo rate limit keys on the load balancer IP, so it applies to every visitor together. A shared bucket was already blocking the first UI submission.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "POST /api/public/demo-requests (routes_demo._ip) – also routes_registration._ip", "issue": "Client IP is read as the LAST X-Forwarded-For entry. In this environment the chain is 'client, cloudflare, google-LB'. A temporary header echo showed XFF='35.193.209.116,104.22.62.189,35.244.139.18', and every stored demo request and rate_limit row has ip=35.244.139.18, which is the Google LB. So the 5-per-10-min limit applies to all visitors together: once anyone sends 5 requests, every other visitor gets 429 for 10 minutes. This was reproduced: the first UI submission got 429 because of the main agent's earlier 5 test requests. Registration (iscrizione) rate limiting uses the same fallback, with no cf-connecting-ip or x-real-ip header present, so it has the same problem.", "priority": "HIGH"}
+    ],
+    "minor": [
+      {"endpoint": "POST /api/public/demo-requests (_notify)", "issue": "User fields are put into the super-admin email HTML without escaping, so HTML can be injected into the email. Use html.escape. nome, cognome, azienda, email and telefono also have no length limit; only messaggio is capped."},
+      {"endpoint": "demo notification email", "issue": "In preview the email to superadmin@studionouvelle.it is rejected: '422 Undeliverable recipient'. The background task swallows the error, so the request still succeeds, but no notification arrives. Make sure super-admins have deliverable mailboxes in production."},
+      {"endpoint": "PATCH /api/platform/demo-requests/notanid", "issue": "An invalid ObjectId returns 4xx (accepted by the test). Fine, noted only."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "LiveScreen session times", "issue": "A span with Tailwind font-sans rendered in ui-sans-serif instead of Jost. Fixed by removing font-sans.", "selector": "LiveScreen.jsx line 60", "priority": "LOW"}
+    ],
+    "integration_issues": [
+      {"flow": "Tenant public pages share the SEO head", "issue": "index.html now has the Nouvelle Eventi marketing title, description, og:title and og:image. These are static, so the invite and registration links that tenants send to their guests by WhatsApp or email (/atelier-signore/invito/<token>) will show a 'Nouvelle Eventi – Inviti digitali, QR e controllo accessi' preview with the landing og-image instead of something neutral or branded for the tenant. The tab title on invitee pages is also the long marketing title. Consider setting document.title per tenant or event on public pages; the og preview needs server-side handling or a neutral default.", "affected_selectors": ["head title", "meta[property=og:image]"]},
+      {"flow": "Legacy /iscrizione/<codice>", "issue": "/iscrizione/DEMO-2026-01 redirects to /atelier-signore/iscrizione/DEMO-2026-01 even though the event belongs to atelier-demo. This comes from the default-slug fallback for codes and dates from phase 5; only links created before phase 5 matter, so the impact is low.", "affected_selectors": []}
+    ],
+    "design_issues": [
+      {"screen": "Console", "issues": ["React warning: invalid DOM property 'fetchpriority' (React 19 expects fetchPriority) in Hero.jsx and Login.jsx (x2)."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_atelier_phase6.py", "/app/test_reports/pytest/pytest_phase6.xml"],
+  "action_items": [
+    "HIGH: Fix _ip() in routes_demo.py and routes_registration.py. Use the real client from X-Forwarded-For with a trusted-proxy hop count (here fwd[-3]; configure it via an env var such as TRUSTED_PROXY_HOPS), or use cf-connecting-ip when present. Today the rate limits apply to all visitors together.",
+    "Escape user input in the _notify HTML email (html.escape) and cap the lengths of all demo fields.",
+    "Rename fetchpriority to fetchPriority in Hero.jsx and Login.jsx.",
+    "Decide on the og and title meta for tenant public pages: invite links currently show the Nouvelle Eventi marketing preview."
+  ],
+  "critical_code_review_comments": [
+    "routes_demo._ip trusts the last XFF hop, which is the Google LB in this setup. routes_registration has the same logic plus cf-connecting-ip and x-real-ip, which are not present here.",
+    "There is no delete endpoint for demo requests, so test cleanup needs direct DB access. A super-admin delete or archive would help with GDPR deletion requests ('Puoi chiederne la cancellazione' in the footer privacy text).",
+    "DemoRequests.jsx: when the stato changes, load() refetches the whole list. Fine for now; there is no pagination (to_list(1000))."
+  ],
+  "updated_files": ["/app/backend/tests/test_atelier_phase6.py", "/app/frontend/src/pages/LiveScreen.jsx (removed font-sans)"],
+  "success_rate": {"backend": "100% (11/11) functional; 1 HIGH design bug in the rate-limit IP", "frontend": "~95%"},
+  "seed_data_creation": "None. Deleted by id the 1 UI demo request, the pytest demo requests (fixture teardown) and the main agent's 5 'TEST Azienda N' requests. demo_requests is now empty. Rate-limit rows expire through TTL.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run pytest with REACT_APP_BACKEND_URL exported. The demo rate limit (5 per 10 min) is currently shared by all visitors, so space out demo submissions or wait 10 minutes; the UI test must run before the pytest rate-limit test. The admin dashboard is at /eventi, and the brand button testid is brand-home-link. To read real client IPs, a temporary echo showed XFF = client, cloudflare, google LB.",
+  "rca of the issue": "Rate limit: the Kubernetes ingress sits behind Cloudflare and a Google LB, and each hop appends to X-Forwarded-For. fwd[-1] is always the LB (35.244.139.18), so every visitor ends up in the same IP bucket. Reproduced: after the main agent's 5 requests at 12:12, a fresh browser got 429 at 12:19. Fix: pick fwd[-N] for N trusted hops (configurable) or use a provider header."
+}

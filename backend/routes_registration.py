@@ -7,7 +7,7 @@ from pydantic import BaseModel
 
 from capacity import CLOSED, check_fit, event_lock, occupancy, process_waitlist, seats_left
 from channels import CHANNELS
-from core import public_ctx, tenant_slug, FONTI, ROME, TIPOLOGIE, db, new_alt_code, new_token, normalize_phone, now_iso, oid
+from core import client_ip, public_ctx, tenant_slug, FONTI, ROME, TIPOLOGIE, db, new_alt_code, new_token, normalize_phone, now_iso, oid
 from models import Contact, Event, Invitation
 from pymongo.errors import DuplicateKeyError
 from templates import session_label
@@ -20,11 +20,7 @@ SEDI = ["Casagiove", "Napoli"]
 
 
 def _ip(request: Request) -> str:
-    for h in ("cf-connecting-ip", "x-real-ip"):
-        if request.headers.get(h):
-            return request.headers[h].strip()
-    fwd = [x.strip() for x in request.headers.get("x-forwarded-for", "").split(",") if x.strip()]
-    return fwd[-1] if fwd else (request.client.host if request.client else "sconosciuto")
+    return client_ip(request)
 
 
 async def _rate_limit(request: Request, scope: str):

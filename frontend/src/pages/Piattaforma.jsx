@@ -8,6 +8,7 @@ import { TenantDialog } from "@/components/platform/TenantDialog";
 import { MembersDialog } from "@/components/platform/MembersDialog";
 import { AuditDialog } from "@/components/platform/AuditDialog";
 import { Switch } from "@/components/ui/switch";
+import { DemoRequests } from "@/components/platform/DemoRequests";
 import { applyTheme, PLATFORM_THEME } from "@/lib/brand";
 import { LogoDownloads, PlatformLogo } from "@/components/PlatformBrand";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -63,6 +64,7 @@ export default function Piattaforma() {
   const [members, setMembers] = useState(null);
   const [audit, setAudit] = useState(null);
   const [showArchived, setShowArchived] = useState(false);
+  const [tab, setTab] = useState("clienti");
   useEffect(() => { applyTheme(PLATFORM_THEME); }, []);
   const load = () => api.get("/platform/tenants", { params: { archiviati: showArchived } }).then((r) => setTenants(r.data)).catch((e) => toast.error(errMsg(e)));
   useEffect(() => { load(); }, [showArchived]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -70,7 +72,7 @@ export default function Piattaforma() {
     const ok = t.stato === "archiviato";
     try { await api.post(`/platform/tenants/${t.id}/${ok ? "ripristina" : "archivia"}`); toast.success(ok ? "Cliente ripristinato" : "Cliente archiviato"); load(); } catch (e) { toast.error(errMsg(e)); }
   };
-  const enter = async (t) => { try { await selectTenant(t.id); navigate("/"); } catch (e) { toast.error(errMsg(e)); } };
+  const enter = async (t) => { try { await selectTenant(t.id); navigate("/eventi"); } catch (e) { toast.error(errMsg(e)); } };
   const [confirmT, setConfirmT] = useState(null);
   const askToggle = (t) => (t.stato === "sospeso" ? toggle(t) : setConfirmT(t));
   const toggle = async (t) => {
@@ -98,11 +100,16 @@ export default function Piattaforma() {
         <div className="flex flex-wrap items-end gap-4 mb-10">
           <div className="mr-auto">
             <p className="eyebrow mb-3 !text-[#12B886]">Super-admin</p>
-            <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-normal text-[#1B2A5E]">Clienti</h1>
+            <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-normal text-[#1B2A5E]">{tab === "clienti" ? "Clienti" : "Richieste demo"}</h1>
           </div>
-          <button className="btn-primary" onClick={() => setEdit({})} data-testid="tenant-create-button"><Plus size={14} />Nuovo cliente</button>
+          {tab === "clienti" && <button className="btn-primary" onClick={() => setEdit({})} data-testid="tenant-create-button"><Plus size={14} />Nuovo cliente</button>}
         </div>
-        {tenants === null ? <p className="eyebrow">Caricamento…</p> : (
+        <div className="flex gap-6 border-b border-[#E3E8F2] mb-10" data-testid="platform-tabs">
+          {[["clienti", "Clienti"], ["demo", "Richieste demo"]].map(([k, l]) => (
+            <button key={k} onClick={() => setTab(k)} className={`pb-3 -mb-px text-sm font-semibold uppercase tracking-[0.14em] border-b-2 transition-colors ${tab === k ? "border-[#12B886] text-[#1B2A5E]" : "border-transparent text-[#6B7280] hover:text-[#1B2A5E]"}`} data-testid={`platform-tab-${k}`}>{l}</button>
+          ))}
+        </div>
+        {tab === "demo" ? <DemoRequests /> : tenants === null ? <p className="eyebrow">Caricamento…</p> : (
           <>
             <Totals tenants={tenants.filter((t) => t.stato !== "archiviato")} />
             <label className="flex items-center gap-3 mb-4 text-xs uppercase tracking-[0.16em] text-[#57514A] w-fit cursor-pointer">

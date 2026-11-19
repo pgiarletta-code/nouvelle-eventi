@@ -39,10 +39,10 @@ def digest_html(name: str, items: list[dict], settings: dict) -> str:
         f'<td style="padding:10px 8px;border-top:1px solid #EBE3D7;white-space:nowrap;color:{"#991B1B" if i["scaduto"] else "#1A1816"}">{_it(i["data_scadenza"])}{" · scaduto" if i["scaduto"] else ""}</td>'
         f'<td style="padding:10px 8px;border-top:1px solid #EBE3D7;color:#57514A">{escape(i["nota"])}</td></tr>' for i in items)
     return f"""<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#FAF8F5;padding:32px 0"><tr><td align="center">
-<table role="presentation" width="640" cellpadding="0" cellspacing="0" style="max-width:640px;width:100%;background:#fff;border:1px solid #EBE3D7;font-family:Arial,sans-serif">
+<table role="presentation" width="640" cellpadding="0" cellspacing="0" style="max-width:640px;width:100%;background:#fff;border:1px solid #EBE3D7;font-family:Jost,Futura,Century Gothic,Arial,sans-serif">
 <tr><td align="center" style="padding:28px 24px 8px"><img src="{logo_abs(settings)}" width="180" alt="{escape(settings['sender_name'])}" style="display:block;width:180px;height:auto;border:0"></td></tr>
 <tr><td style="padding:24px 32px 8px"><p style="margin:0;font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#B89758">Riepilogo follow-up · {_it(today_rome())}</p>
-<h1 style="margin:10px 0 0;font-family:Georgia,serif;font-weight:normal;font-size:28px;color:#1A1816">Buongiorno {escape(name)}, oggi da contattare: {len(items)}</h1></td></tr>
+<h1 style="margin:10px 0 0;font-family:Jost,Futura,Century Gothic,Arial,sans-serif;font-weight:500;font-size:28px;color:#1A1816">Buongiorno {escape(name)}, oggi da contattare: {len(items)}</h1></td></tr>
 <tr><td style="padding:16px 32px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:13px;color:#1A1816">
 <tr style="font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#8C7A5B"><td style="padding:6px 8px">Contatto</td><td style="padding:6px 8px">Tipo</td><td style="padding:6px 8px">Evento</td><td style="padding:6px 8px">Scadenza</td><td style="padding:6px 8px">Nota</td></tr>
 {rows}</table></td></tr>

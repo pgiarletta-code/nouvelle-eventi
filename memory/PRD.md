@@ -98,3 +98,11 @@ Admin (staff atelier), Operatore ingresso (check-in only), Invitato (public land
 - "Archivia cliente" / "Ripristina" in Piattaforma (stato `archiviato`, hidden from list/totals unless "Mostra archiviati"; blocks login/public pages; Atelier Signore cannot be archived). tscheck-* test tenants archived on preview.
 - Platform branding: Nouvelle Eventi logo assets in frontend/public/platform (trimmed logo, horizontal, wordmark, square icons 32/64/192/512, favicon.ico). Used on login, Scegli il cliente, Piattaforma header, Pagina non disponibile; tab title "Nouvelle Eventi"; "Powered by Nouvelle Eventi" on tenant public pages and emails. Platform colours navy #1B2A5E + teal #12B886.
 - 2026-11-19: Platform logo assets regenerated with TRUE transparent background (rembg isnet + hole-fill for the calendar, colour-to-alpha with white decontamination for the lettering; no white halo). Added white-text variants (`*-white.png`) used on the navy login panel. Piattaforma header has "Scarica logo PNG" dropdown. Source + rebuild script in /app/scripts/brand/.
+
+## Phase 6 – Presentation site & typography (2026-11-19) – REQ-154…REQ-169
+- Jost (self-hosted @fontsource/jost 400/500/600/700) everywhere; thin weights removed; emails use Jost, Futura, Century Gothic, Arial stack.
+- /login split layout with generated bridal-runway photo, white logo, headline; mobile photo header.
+- "/" presentation landing: sticky header with anchors + Accedi/Vai all'area, hero photo, 8 feature illustrations (fal.ai Recraft v3 vector, navy/teal), Come funziona (4 steps), Settori (3 photos, FLUX 1.1 Pro Ultra), Richiedi una demo form, footer with privacy. SEO meta + og:image. Images WebP in frontend/public/landing (generator: /app/scripts/brand/gen_landing_images.py).
+- db.demo_requests (platform-level), IP rate limit 5/10min, super-admin email notification; Piattaforma "Richieste demo" tab with stato nuova/contattata/chiusa.
+- Admin home moved to /eventi.
+- 2026-11-19: Demo notifications go to the platform setting "Email notifiche richieste demo" (db.platform_settings, editable in Piattaforma → Richieste demo; fallback env DEMO_NOTIFY_EMAIL, default pgiarletta@studionouvelle.it), no longer to super-admin account emails. Each request stores notifica {to, esito, message_id|motivo}. "Invia email di prova" button (POST /api/platform/settings/test-demo-notify).

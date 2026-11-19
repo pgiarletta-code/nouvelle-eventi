@@ -52,7 +52,8 @@ Manage the full lifecycle of an Atelier Signore event (sfilata, open day, trunk 
 - **Phase 3 – Accessi avanzati e report**: F-17, F-18, F-25, F-26. Docs: [phase3/requirement.md](phase3/requirement.md), [phase3/journeys.md](phase3/journeys.md)
 - **Phase 4 – Extra**: F-27…F-31. Docs: [phase4/requirement.md](phase4/requirement.md), [phase4/journeys.md](phase4/journeys.md)
 - **Phase 5 – Multi-tenant "Nouvelle Eventi"**: Studio Nouvelle super-admin, Atelier Signore as first tenant, total data separation, per-tenant branding, multi-tenant logins, path-based public URLs on nouvelleventi.it (+ optional custom host per tenant). Docs: [phase5/requirement.md](phase5/requirement.md), [phase5/journeys.md](phase5/journeys.md)
-- **Phase 6 – Integrazioni esterne**: CRM API, nouvellewhatsapp, other email providers. F-19…F-21 (need docs/keys from the client), per tenant.
+- **Phase 6 – Font Jost, Login home, Landing di presentazione**. Docs: [phase6/requirement.md](phase6/requirement.md), [phase6/journeys.md](phase6/journeys.md)
+- **Phase 7 – Integrazioni esterne**: CRM API, nouvellewhatsapp, other email providers. F-19…F-21 (need docs/keys from the client), per tenant.
 
 ## UI/UX Rules
 - Elegant bridal-atelier aesthetic (ivory/white, black typography, gold accent), clean and luxurious, not generic.

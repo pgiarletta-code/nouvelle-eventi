@@ -1,9 +1,11 @@
 import "@/App.css";
+import { useEffect } from "react";
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useParams } from "react-router-dom";
 import { Toaster } from "sonner";
 import { AuthProvider, RequireAuth, RequireRole } from "@/context/AuthContext";
 import AdminLayout from "@/components/AdminLayout";
 import Login from "@/pages/Login";
+import Landing from "@/pages/Landing";
 import Dashboard from "@/pages/Dashboard";
 import EventForm from "@/pages/EventForm";
 import EventDetail from "@/pages/EventDetail";
@@ -26,13 +28,18 @@ import { setPublicSlug } from "@/lib/api";
 import { useBrand } from "@/lib/brand";
 import { PaginaNonDisponibile } from "@/components/LegacyRedirect";
 
+function TenantTitle({ name }) {
+  useEffect(() => { if (name) document.title = name; }, [name]);
+  return null;
+}
+
 function TenantPublic() {
   const { slug } = useParams();
   setPublicSlug(slug);
   const brand = useBrand();
   if (!brand) return <div className="min-h-screen grid place-items-center eyebrow">Caricamento…</div>;
   if (brand.unavailable) return <PaginaNonDisponibile />;
-  return <Outlet key={slug} />;
+  return <><TenantTitle name={brand.nome} /><Outlet key={slug} /></>;
 }
 
 function App() {
@@ -41,6 +48,7 @@ function App() {
       <BrowserRouter>
         <AuthProvider>
           <Routes>
+            <Route path="/" element={<Landing />} />
             <Route path="/login" element={<Login />} />
             <Route path="/scegli-cliente" element={<RequireAuth><SceltaCliente /></RequireAuth>} />
             <Route path="/piattaforma" element={<RequireAuth superadmin><Piattaforma /></RequireAuth>} />
@@ -59,7 +67,7 @@ function App() {
             <Route path="/check-in" element={<RequireRole roles={["admin", "operatore"]}><CheckIn /></RequireRole>} />
             <Route path="/live/:id" element={<RequireRole roles={["admin"]}><LiveScreen /></RequireRole>} />
             <Route element={<RequireRole roles={["admin"]}><AdminLayout /></RequireRole>}>
-              <Route path="/" element={<Dashboard />} />
+              <Route path="/eventi" element={<Dashboard />} />
               <Route path="/eventi/nuovo" element={<EventForm />} />
               <Route path="/eventi/:id" element={<EventDetail />} />
               <Route path="/eventi/:id/modifica" element={<EventForm />} />
@@ -73,7 +81,7 @@ function App() {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </AuthProvider>
-        <Toaster position="top-center" toastOptions={{ style: { borderRadius: 0, fontFamily: "Plus Jakarta Sans", border: "1px solid #EBE3D7" } }} />
+        <Toaster position="top-center" toastOptions={{ style: { borderRadius: 0, fontFamily: "Jost, Futura, sans-serif", border: "1px solid #EBE3D7" } }} />
       </BrowserRouter>
     </div>
   );

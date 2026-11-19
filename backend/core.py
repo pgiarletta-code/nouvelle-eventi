@@ -1,3 +1,4 @@
+import ipaddress
 import os
 import re
 import secrets
@@ -237,3 +238,34 @@ async def for_each_tenant(fn, *args):
         finally:
             set_tenant(None)
     return results
+
+
+_TRUSTED_PROXY_NETS = [ipaddress.ip_network(n) for n in (
+    "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8", "100.64.0.0/10", "::1/128", "fc00::/7",
+    "35.191.0.0/16", "130.211.0.0/22", "35.244.0.0/14", "34.96.0.0/12", "34.128.0.0/10",
+    "173.245.48.0/20", "103.21.244.0/22", "103.22.200.0/22", "103.31.4.0/22", "141.101.64.0/18", "108.162.192.0/18",
+    "190.93.240.0/20", "188.114.96.0/20", "197.234.240.0/22", "198.41.128.0/17", "162.158.0.0/15", "104.16.0.0/13",
+    "104.24.0.0/14", "172.64.0.0/13", "131.0.72.0/22", "2400:cb00::/32", "2606:4700::/32", "2803:f800::/32",
+    "2405:b500::/32", "2405:8100::/32", "2a06:98c0::/29", "2c0f:f248::/32")]
+
+
+def _trusted_proxy(ip: str) -> bool:
+    try:
+        addr = ipaddress.ip_address(ip)
+    except ValueError:
+        return False
+    return any(addr in n for n in _TRUSTED_PROXY_NETS)
+
+
+def client_ip(request: Request) -> str:
+    """Real visitor IP: CDN header if present, else rightmost X-Forwarded-For hop that is not a known proxy/LB."""
+    for h in ("cf-connecting-ip", "true-client-ip", "x-real-ip"):
+        if request.headers.get(h):
+            return request.headers[h].strip()
+    hops = [x.strip() for x in request.headers.get("x-forwarded-for", "").split(",") if x.strip()]
+    for ip in reversed(hops):
+        if not _trusted_proxy(ip):
+            return ip
+    if hops:
+        return hops[0]
+    return request.client.host if request.client else "sconosciuto"

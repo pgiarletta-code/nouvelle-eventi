@@ -7,7 +7,7 @@ import { ImpersonationBanner, TenantSwitcher } from "@/components/TenantSwitcher
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 
 const links = [
-  { to: "/", label: "Eventi", testId: "nav-eventi-link", end: true },
+  { to: "/eventi", label: "Eventi", testId: "nav-eventi-link", end: true },
   { to: "/contatti", label: "Contatti", testId: "nav-contatti-link" },
   { to: "/follow-up", label: "Follow-up", testId: "nav-followup-link" },
   { to: "/confronto", label: "Confronto", testId: "nav-confronto-link" },
@@ -40,7 +40,7 @@ export default function AdminLayout() {
       <ImpersonationBanner />
       <header className="sticky top-0 z-30 bg-[#FAF8F5]/85 backdrop-blur-xl border-b border-[#EBE3D7]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-12 h-16 md:h-20 flex items-center gap-x-6 sm:gap-x-10">
-          <button onClick={() => navigate("/")} data-testid="brand-home-link" className="text-left mr-auto md:mr-0"><Brand /></button>
+          <button onClick={() => navigate("/eventi")} data-testid="brand-home-link" className="text-left mr-auto md:mr-0"><Brand /></button>
           <nav className="hidden md:flex gap-4 lg:gap-6 flex-1 min-w-0 overflow-x-auto" data-testid="desktop-nav">
             {links.map((l) => (
               <NavLink key={l.to} to={l.to} end={l.end} className={navCls} data-testid={l.testId}>{l.label}</NavLink>

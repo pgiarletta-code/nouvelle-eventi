@@ -56,7 +56,7 @@ export default function ReportPanel({ eventId }) {
         {CARDS.map(([k, label]) => (
           <div key={k} className="p-5 border-[#EBE3D7] border-b border-r">
             <div className="eyebrow mb-2">{label}</div>
-            <div className="font-display text-4xl font-light" data-testid={`report-counter-${k}`}>{k === "tasso_partecipazione" ? fmtPct(r.counters[k]) : r.counters[k]}</div>
+            <div className="font-display text-4xl font-normal" data-testid={`report-counter-${k}`}>{k === "tasso_partecipazione" ? fmtPct(r.counters[k]) : r.counters[k]}</div>
           </div>
         ))}
       </div>

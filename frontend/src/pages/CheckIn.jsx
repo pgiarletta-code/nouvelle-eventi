@@ -115,7 +115,7 @@ export default function CheckIn() {
           <Brand small />
           <div className="flex items-center gap-1">
             <TenantSwitcher />
-            {user?.role === "admin" && <Link to="/" className="btn-ghost btn-sm" data-testid="checkin-admin-link"><LayoutGrid size={14} /><span className="hidden sm:inline">Pannello</span></Link>}
+            {user?.role === "admin" && <Link to="/eventi" className="btn-ghost btn-sm" data-testid="checkin-admin-link"><LayoutGrid size={14} /><span className="hidden sm:inline">Pannello</span></Link>}
             <button onClick={() => { logout(); navigate("/login"); }} className="btn-ghost btn-sm" data-testid="checkin-logout-button"><LogOut size={14} /><span className="hidden sm:inline">Esci</span></button>
           </div>
         </div>

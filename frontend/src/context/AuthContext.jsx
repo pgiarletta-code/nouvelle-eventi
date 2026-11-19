@@ -60,7 +60,7 @@ export const useAuth = () => useContext(AuthCtx);
 
 export const homeFor = (u) => {
   if (!u?.tenant) return u?.is_superadmin ? "/piattaforma" : "/scegli-cliente";
-  return u.role === "admin" ? "/" : "/check-in";
+  return u.role === "admin" ? "/eventi" : "/check-in";
 };
 
 const Loading = () => <div className="min-h-screen grid place-items-center eyebrow" data-testid="auth-loading">Caricamento…</div>;

@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Optional
 
 import qrcode
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
@@ -240,8 +240,15 @@ __all__ = ["router", "event_counters"]
 
 @router.get("/public/resolve")
 @router.get("/public/resolve/{token}")
-async def resolve_tenant():
-    """Legacy links: returns the tenant slug for host/token (default Atelier Signore)."""
+async def resolve_tenant(request: Request, codice: Optional[str] = None):
+    """Legacy links: returns the tenant slug for host/token/event code (default Atelier Signore)."""
+    from core import raw_db
+    explicit = request.headers.get("X-Tenant-Slug") or request.path_params.get("token")
+    if codice and not explicit:
+        tids = await raw_db.events.distinct("tenant_id", {"codice": codice.strip().upper()})
+        active = await raw_db.tenants.find({"_id": {"$in": [oid(t) for t in tids]}, "stato": "attivo"}).to_list(10)
+        if len(active) == 1:
+            return {"slug": active[0]["slug"]}
     return {"slug": tenant_slug()}
 
 
@@ -254,5 +261,5 @@ async def wordmark():
     name = s["nome"].upper()
     w = max(160, len(name) * 24 + 20)
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="80" viewBox="0 0 {w} 80"><text x="{w // 2}" y="50" text-anchor="middle" '
-           f'font-family="Georgia, serif" font-size="30" letter-spacing="4" fill="{s["colore_primario"]}">{escape(name)}</text></svg>')
+           f'font-family="Jost, Futura, Century Gothic, Arial, sans-serif" font-size="30" letter-spacing="4" fill="{s["colore_primario"]}">{escape(name)}</text></svg>')
     return Response(content=svg, media_type="image/svg+xml", headers={"Cache-Control": "public, max-age=300"})

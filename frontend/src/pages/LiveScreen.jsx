@@ -11,7 +11,7 @@ const POLL_MS = 4000;
 const Big = ({ label, value, testId, accent }) => (
   <div className="border-t border-[#3A3631] pt-6">
     <div className="text-xs uppercase tracking-[0.32em] text-[#D9C291] mb-4">{label}</div>
-    <div className={`font-display font-light leading-none text-7xl sm:text-8xl xl:text-[9rem] ${accent ? "text-[#E8D5A8]" : ""}`} data-testid={testId}>{value}</div>
+    <div className={`font-display font-normal leading-none text-7xl sm:text-8xl xl:text-[9rem] ${accent ? "text-[#E8D5A8]" : ""}`} data-testid={testId}>{value}</div>
   </div>
 );
 
@@ -57,7 +57,7 @@ export default function LiveScreen() {
             <ul className="space-y-5" data-testid="live-sessions">
               {d.sessioni.map((s) => (
                 <li key={s.id} className="border-b border-[#2A2724] pb-4" data-testid={`live-session-${s.id}`}>
-                  <div className="font-display text-2xl">{s.nome} <span className="text-sm text-[#736B63] font-sans">{fmtTime(s.inizio)}–{fmtTime(s.fine)}</span></div>
+                  <div className="font-display text-2xl">{s.nome} <span className="text-sm text-[#736B63]">{fmtTime(s.inizio)}–{fmtTime(s.fine)}</span></div>
                   <div className="text-sm text-[#A59C90] mt-1">Entrati {s.entrati} · Confermati {s.confermati} · In sala {s.presenti}</div>
                 </li>
               ))}

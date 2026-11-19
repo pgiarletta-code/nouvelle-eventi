@@ -5,7 +5,7 @@ import httpx
 import qrcode
 from conftest import API, H, uid
 
-PUB = os.environ.get("PUBLIC_APP_URL") or "https://app-progetto--0l69h1l3.preview.emergentagent.com"
+PUB = (os.environ.get("PUBLIC_APP_URL") or "https://app-progetto--0l69h1l3.preview.emergentagent.com").rstrip("/")
 
 
 def _list(r):

@@ -14,7 +14,7 @@ const Counters = ({ c, max }) => (
     {[["Invitati", c.invitati, "invitati"], ["Inviati", c.inviati, "inviati"], ["Confermati", c.confermati, "confermati"], ["Annullati", c.annullati, "annullati"], ["Entrati", c.entrati, "entrati"], ["In attesa", c.in_attesa || 0, "in_attesa"]].map(([l, v, k], i) => (
       <div key={k} className={`p-6 sm:p-8 ${i ? "sm:border-l" : ""} border-[#EBE3D7] ${i > 1 ? "border-t sm:border-t-0" : ""}`}>
         <div className="eyebrow mb-3">{l}</div>
-        <div className="font-display text-4xl sm:text-5xl font-light" data-testid={`counter-${k}`}>{v}</div>
+        <div className="font-display text-4xl sm:text-5xl font-normal" data-testid={`counter-${k}`}>{v}</div>
         {k === "confermati" && max ? <div className="text-[11px] text-[#8C8379] mt-1">{c.posti_confermati} / {max} posti</div> : null}
         {k === "entrati" && c.fuori_lista ? <div className="text-[11px] text-[#8C8379] mt-1" data-testid="counter-entrati-fuori-lista">di cui {c.fuori_lista} fuori lista</div> : null}
       </div>

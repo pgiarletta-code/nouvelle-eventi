@@ -10,7 +10,7 @@ export function LegacyRedirect({ path }) {
   useEffect(() => {
     const rest = path.replace(":token", params.token || "").replace(":codice", params.codice || "");
     const url = params.token ? `/public/resolve/${params.token}` : "/public/resolve";
-    api.get(url, { params: { host: window.location.hostname }, noTenant: true })
+    api.get(url, { params: { host: window.location.hostname, ...(params.codice ? { codice: params.codice } : {}) }, noTenant: true })
       .then((r) => navigate(`/${r.data.slug || "atelier-signore"}/${rest}${window.location.search}`, { replace: true }))
       .catch(() => setUnavailable(true));
   }, [path, params.token, params.codice, navigate]);
