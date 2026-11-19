@@ -1,0 +1,22 @@
+{"passed": 11, "failed": 0, "retest_needed": false,
+"bugs": [],
+"notes": [
+ {"severity":"low","type":"note","text":"Duplicate slug returns 422 fields.slug='Slug già in uso' (invalid format: 'Slug non valido: solo lettere minuscole...'), not the literal 'Slug non valido o già in uso' from the matrix."},
+ {"severity":"low","type":"note","text":"A user whose only membership was deactivated gets 'Utente disattivato' rather than 'Nessun cliente associato al tuo account' (routes_auth.py:42). Users with no membership at all get the 'Nessun cliente' text. Test accepts either."},
+ {"severity":"low","type":"note","text":"Impersonation banner says 'Stai operando come Studio Nouvelle nel cliente Atelier Signore: ogni modifica viene registrata', not '... su Atelier Signore'."},
+ {"severity":"low","type":"improvement","text":"Atelier Demo privacy_text still names info@ateliersignore.it as the contact address, so Signore branding leaks into Demo's privacy text."},
+ {"severity":"info","type":"note","text":"/app/backend/e1_tests had been removed before this run, so the stale p3/p4 tests mentioned in the briefing do not exist anymore. A new p5 suite was written. Not covered by a dedicated artifact: the invitation-link/QR PUBLIC_APP_URL format, Demo branding in email/live/stampa, and Demo-only reminder/digest data."},
+ {"severity":"info","type":"note","text":"Test residue: TEST tenants tscheck-p5-*, tscheck-nomem-*, tscheck-host-* are all left suspended, along with tscheck contacts/events in Demo and Signore. No seed data was modified."}],
+"action_items": [],
+"checks": [
+ {"criterion":"Migration & login + Super-admin platform + Impersonation audit","name":"test_tscheck_p5_platform.py","lane":"backend","status":"passed","evidence":"GET /api/platform/migration zero_loss true; Signore admin next=area tenant atelier-signore; tenant admin GET /platform/tenants 403; dup slug 422; suspend -> login 403 'Cliente sospeso', public 'Pagina non disponibile'; riattiva -> login 200; SA select-tenant impersonating, audit contains 'Studio Nouvelle'"},
+ {"criterion":"Multi-tenant users","name":"test_tscheck_p5_multitenant.py","lane":"backend","status":"passed","evidence":"multi login next=scegli-cliente with both tenants; Signore token /contacts 403 (operatore), Demo 200; inactive membership -> 403"},
+ {"criterion":"Data isolation","name":"test_tscheck_p5_isolation.py","lane":"backend","status":"passed","evidence":"Signore event/contact ids via Demo token 404; same email and event codice created in both tenants 2xx; SPOSA27 at Demo check-in -> 'Invito non valido'"},
+ {"criterion":"Public URLs + branding","name":"test_tscheck_p5_public.py","lane":"backend","status":"passed","evidence":"resolve token -> atelier-signore; X-Tenant-Slug atelier-demo for Signore token 404; legacy invitations/iscrizione 200; custom_host via X-Forwarded-Host resolves tenant; Demo settings #1F3A5F"},
+ {"criterion":"Super-admin platform / impersonation","name":"p5-superadmin-platform-impersonate","lane":"browser","status":"passed","evidence":"tenant list with both rows; Entra -> impersonation-banner with Studio Nouvelle + Atelier Signore; exit returns to list"},
+ {"criterion":"Multi-tenant users","name":"p5-multi-tenant-chooser-switch","lane":"browser","status":"passed","evidence":"Scegli il cliente with both tenants; Demo admin; switcher -> Signore lands on /check-in"},
+ {"criterion":"Data isolation","name":"p5-demo-isolation-contacts","lane":"browser","status":"passed","evidence":"Demo dashboard shows Demo event, no SFI; contacts show Marta, no Giulia Esposito"},
+ {"criterion":"Public URLs (via preview ingress)","name":"p5-public-urls-legacy-wrongslug","lane":"browser","status":"passed","evidence":"/invito/<token> -> /atelier-signore/invito/<token>; /atelier-demo/invito/<signore token> 'Invito non trovato'; /iscrizione/SFI-2027-01 -> /atelier-signore/..."},
+ {"criterion":"Per-tenant branding","name":"p5-demo-public-branding","lane":"browser","status":"passed","evidence":"/atelier-demo/iscrizione/DEMO-2026-01 has no 'Atelier Signore' text and no Signore logo"},
+ {"criterion":"Regression smoke Atelier Signore","name":"p4-regression-checkin-report","lane":"browser","status":"passed","evidence":"re-ran persisted check: check-in + report pass"},
+ {"criterion":"Regression smoke (backend)","name":"e1_tests full suite","lane":"backend","status":"passed","evidence":"15 passed in 4.40s"}]}

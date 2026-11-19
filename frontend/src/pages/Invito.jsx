@@ -3,16 +3,18 @@ import { Link, useParams } from "react-router-dom";
 import { CalendarDays, Clock, MapPin, Navigation, Phone, Printer } from "lucide-react";
 import { api, assetUrl, errMsg } from "@/lib/api";
 import { fmtDateTime } from "@/lib/format";
-import { brandLogo, useBrand } from "@/lib/brand";
+import { brandLogo, useBrand, usePublicBase } from "@/lib/brand";
 import { Assistenza, CalendarLinks, DatiForm, Pass } from "@/components/landing/Extras";
 import Booking from "@/components/landing/Booking";
+import { PoweredBy } from "@/components/PlatformBrand";
 
 export const PublicShell = ({ children, brand }) => (
   <div className="min-h-screen bg-[#FAF8F5] overflow-x-hidden">
     <header className="py-6 flex justify-center border-b border-[#EBE3D7]">
-      <img src={brandLogo(brand)} alt="Atelier Signore" className="h-8 w-auto object-contain" data-testid="public-brand-logo" />
+      <img src={brandLogo(brand)} alt={brand?.nome || "Atelier Signore"} className="h-8 w-auto max-w-[220px] object-contain" data-testid="public-brand-logo" />
     </header>
     <main className="max-w-lg mx-auto">{children}</main>
+    <footer className="py-8 flex justify-center print:hidden"><PoweredBy /></footer>
   </div>
 );
 
@@ -34,6 +36,7 @@ const Info = ({ ev, data }) => (
 export default function Invito() {
   const { token } = useParams();
   const brand = useBrand();
+  const base = usePublicBase();
   const [data, setData] = useState(null);
   const [notFound, setNotFound] = useState(false);
 
@@ -56,7 +59,9 @@ export default function Invito() {
   return (
     <PublicShell brand={brand}>
       <div data-testid="landing-page">
-        <img src={ev.cover_url ? assetUrl(ev.cover_url) : "/brand/collezione-selection.jpg"} alt={ev.nome} className="w-full aspect-[4/3] object-cover" data-testid="landing-cover" />
+        {ev.cover_url || !brand?.slug || brand.slug === "atelier-signore"
+          ? <img src={ev.cover_url ? assetUrl(ev.cover_url) : "/brand/collezione-selection.jpg"} alt={ev.nome} className="w-full aspect-[4/3] object-cover" data-testid="landing-cover" />
+          : <div className="w-full aspect-[4/3] grid place-items-center bg-[var(--brand-primary)] text-white font-display text-4xl tracking-[0.2em] px-6 text-center" data-testid="landing-cover">{brand.nome}</div>}
         <section className="px-6 pt-10 pb-8 fade-up">
           <p className="eyebrow mb-4">{ev.tipologia_label} · Invito personale</p>
           <h1 className="font-display text-4xl sm:text-5xl leading-[1.05] mb-6" data-testid="landing-event-name">{ev.nome}</h1>
@@ -78,7 +83,7 @@ export default function Invito() {
           {data.annullato_motivo && <p className="text-sm text-[#92400E]" data-testid="landing-cancel-reason">{data.annullato_motivo}</p>}
           {closed && <p className="text-sm text-[#57514A]" data-testid="landing-closed-message">Questo evento risulta «{ev.stato_label.toLowerCase()}». Non è possibile confermare la partecipazione.</p>}
           {data.show_pass && <Pass data={data} />}
-          {data.show_pass && <Link to={`/invito/${token}/stampa`} target="_blank" className="btn-outline w-full" data-testid="landing-print-link"><Printer size={13} />Versione stampabile</Link>}
+          {data.show_pass && <Link to={`${base}/invito/${token}/stampa`} target="_blank" className="btn-outline w-full" data-testid="landing-print-link"><Printer size={13} />Versione stampabile</Link>}
           <Booking data={data} post={post} />
         </section>
         <section className="px-6 pb-12 space-y-4">
@@ -87,7 +92,7 @@ export default function Invito() {
           <DatiForm data={data} post={post} />
         </section>
         <footer className="text-center pb-10 space-y-3">
-          <Link to="/privacy" className="text-xs underline underline-offset-4 text-[#57514A]" data-testid="landing-privacy-link">Informativa privacy</Link>
+          <Link to={`${base}/privacy`} className="text-xs underline underline-offset-4 text-[#57514A]" data-testid="landing-privacy-link">Informativa privacy</Link>
           <p className="text-[10px] uppercase tracking-[0.24em] text-[#8C8379]">Invito personale e non cedibile</p>
         </footer>
       </div>

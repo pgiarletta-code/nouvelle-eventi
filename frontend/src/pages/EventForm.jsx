@@ -89,8 +89,8 @@ export default function EventForm() {
         <button type="button" className="btn-outline" onClick={() => navigate(-1)} data-testid="event-form-cancel-button">Annulla</button>
         <button type="submit" className="btn-primary" disabled={busy} data-testid="event-form-submit-button">{busy ? "Salvataggio…" : "Salva evento"}</button>
       </PageHeader>
-      <div className="grid gap-10 lg:grid-cols-[1fr_380px]">
-        <div className="space-y-12">
+      <div className="grid gap-10 lg:grid-cols-[1fr_380px] [&>*]:min-w-0">
+        <div className="space-y-12 min-w-0">
           <section className="card-lux p-6 sm:p-10 space-y-6">
             <p className="font-display text-2xl">1 · L'evento</p>
             <Field label="Nome evento *" error={errors.nome}>{inp("nome", { placeholder: "Sfilata Collezione Sposa 2027" })}</Field>

@@ -6,6 +6,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { api, errMsg } from "@/lib/api";
 import { CANALI, FONTI, fmtDate } from "@/lib/format";
 import { NSelect } from "@/components/ui-atelier";
+import DateField from "@/components/DateField";
 
 const EMPTY = { q: "", tipo: "", sede: "", fonte: "", nozze_entro: "", lead_giorni: "", campagna_meta: "", collezione_interesse: "", provincia: "",
   regione: "", appuntamento: "", evento_precedente: "", fascia_valore: "", consenso_whatsapp: false, consenso_newsletter: false, lead_senza_appuntamento: false };
@@ -29,7 +30,7 @@ const Filters = ({ f, set, meta }) => (
     <NSelect value={f.appuntamento} onChange={set("appuntamento")} options={{ si: "Appuntamento effettuato", no: "Senza appuntamento" }} placeholder="Appuntamento" testId="invitees-filter-appuntamento" />
     <NSelect value={f.evento_precedente} onChange={set("evento_precedente")} options={Object.fromEntries((meta.eventi || []).map((e) => [e.id, `Presenti a: ${e.nome}`]))} placeholder="Precedente evento" testId="invitees-filter-evento-precedente" className="col-span-2" />
     <label className="col-span-2 flex items-center gap-2 text-sm"><span className="eyebrow whitespace-nowrap">Nozze entro</span>
-      <input type="date" value={f.nozze_entro} onChange={(e) => set("nozze_entro")(e.target.value)} className="input-lux py-2" data-testid="invitees-filter-nozze-entro" /></label>
+      <DateField value={f.nozze_entro} onChange={set("nozze_entro")} testId="invitees-filter-nozze-entro" compact className="flex-1" /></label>
     <Chk label="Consenso WhatsApp" checked={f.consenso_whatsapp} onChange={set("consenso_whatsapp")} testId="invitees-filter-consenso-whatsapp" />
     <Chk label="Consenso newsletter" checked={f.consenso_newsletter} onChange={set("consenso_newsletter")} testId="invitees-filter-consenso-newsletter" />
     <Chk label="Lead senza appuntamento" checked={f.lead_senza_appuntamento} onChange={set("lead_senza_appuntamento")} testId="invitees-filter-lead-senza-appuntamento" />

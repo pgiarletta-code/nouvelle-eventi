@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Printer } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { api, errMsg } from "@/lib/api";
+import { api, currentSlug, errMsg } from "@/lib/api";
 import { CANALI, fmtDateTime } from "@/lib/format";
 import { NSelect } from "@/components/ui-atelier";
 import TrackingCells from "@/components/TrackingCells";
@@ -85,7 +85,7 @@ export default function InvitationDetailDialog({ inv, sessions, onClose, onChang
                 {d.invii.map((s, i) => <li key={i}>{fmtDateTime(s.at)} · {CANALI[s.canale]} · {s.tipo || "invito"} · {s.esito}{s.motivo ? ` (${s.motivo})` : ""}</li>)}
               </ul>
             </div>
-            <a href={`/invito/${inv.token}/stampa`} target="_blank" rel="noreferrer" className="btn-outline" data-testid="invitation-detail-print-link"><Printer size={13} />Versione stampabile</a>
+            <a href={`/${currentSlug()}/invito/${inv.token}/stampa`} target="_blank" rel="noreferrer" className="btn-outline" data-testid="invitation-detail-print-link"><Printer size={13} />Versione stampabile</a>
           </div>
         )}
       </DialogContent>

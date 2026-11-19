@@ -1,0 +1,17 @@
+{
+  "iteration": 5,
+  "mode": "retest",
+  "passed": 4,
+  "failed": 0,
+  "bugs": [],
+  "action_items": [
+    {"type": "note", "severity": "low", "detail": "Datepicker 390px overflow check measures /eventi/nuovo with the calendar open; the event edit form uses the same EventForm component and was not measured separately. Admin event detail and all 8 tabs measured 0px overflow."}
+  ],
+  "retest_needed": false,
+  "checks": [
+    {"criterion": "Phase 4 backend regression suite (-k p4)", "name": "e1_tests -k p4", "lane": "backend", "status": "passed", "evidence": "11 passed in 4.28s"},
+    {"criterion": "Date picker mobile layout (JRN-78,79)", "name": "p4-datepicker-contact", "lane": "browser", "status": "passed", "evidence": "Rerun of iteration_4 failure now passes: no input[type=date], Monday-first grid header 'lu', scrollWidth-innerWidth <=1 at 390px with calendar open on /eventi/nuovo, typed 14062027 -> 14/06/2027, POST /api/contacts data_nozze 2027-06-14"},
+    {"criterion": "Admin pages at 390px", "name": "p4-admin-mobile-nav-overflow", "lane": "browser", "status": "passed", "evidence": "mobile-menu-button visible, desktop nav hidden, drawer link Utenti navigates; overflow px: /utenti 0, / 0, /contatti 0, /follow-up 0, /confronto 0, /impostazioni 0, /contatti/:id 0, event SFI-2027-01 0, tabs 0-7 all 0"},
+    {"criterion": "Contact Eventi table after follow-up", "name": "p4-contact-events-followup-sticky", "lane": "browser", "status": "passed", "evidence": "Chiara De Luca, row SFI-2027-01: clicked + Follow-up, Escape closed it, event name link visible with bounding box x in [0,370] at 390px. No data was written."}
+  ]
+}

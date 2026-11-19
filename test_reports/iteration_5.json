@@ -1,0 +1,51 @@
+{
+  "summary": "Phase 5 (multi-tenant) backend and frontend testing. I wrote the new suite tests/test_atelier_phase5.py with 27 tests: 24 pass and 3 fail, and the 3 failures are real bugs. The core design holds up. In my tests no data crossed between tenants (foreign ids return 404, and tokens and alt codes from one tenant do not work in another); per-tenant uniqueness, login routing (piattaforma / scegli-cliente / area), select-tenant, impersonation with audit and exit, suspend and reactivate (403 'Cliente sospeso'), the migration log with zero_loss, an idempotent backend restart (counts unchanged), tenant-prefixed invite and WhatsApp links, per-tenant theming, and openapi.json all work. In the UI, the piattaforma list, counters and totals, the create-tenant dialog's errors for reserved and duplicate slugs, members, impersonation banner and exit, audit dialog, chooser, switcher (desktop and mobile), Demo-branded public pages and the legacy redirect all work. Atelier Signore admin pages all load (events, contatti, follow-up, confronto, utenti, impostazioni, event detail tabs). The bugs found: (1) creating a tenant from the UI with an empty 'Nome mittente' gives a 422, but the tenant has already been saved; (2) a tenant admin can attach any existing user by email and change that user's global password and name (cross-tenant account takeover); (3) the public pages of a suspended tenant or an unknown slug show 'Evento non trovato', 'Invito non trovato' or a privacy page stuck on 'Caricamento…', always with Atelier Signore branding, instead of 'Pagina non disponibile'; (4) a new tenant without a logo falls back to the Atelier Signore logo; (5) the check-in page has no tenant switcher.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "POST /api/users, PATCH /api/users/{id} (routes_users.add_member/patch_member)", "issue": "Cross-tenant account takeover. A tenant admin (e.g. admin@atelierdemo.it) can POST /api/users with only the email of an existing user from another tenant (no password, no consent), which creates a membership. They can then PATCH that user's password and name, and the change applies to the global users document. Reproduced with a TEST user: after the PATCH, the user logs in with the new password. This would also work against admin@ateliersignore.it. Fix: when the email already exists, do not let a tenant admin change password or name (only the super-admin or the user themselves should), or require an invite/consent flow; consider showing only role/attivo for shared users.", "priority": "CRITICAL"},
+      {"endpoint": "POST /api/platform/tenants", "issue": "The tenant is saved before its settings are validated. The UI sends sender_name:\"\", so data.setdefault('sender_name', nome) has no effect (the key already exists) and update_settings returns 422 'Il nome mittente è obbligatorio'. The tenant document is already inserted, so an orphan tenant appears in the list, and a retry with the same slug fails with 'Slug già in uso'. Fix: in _save_settings use `if not data.get('sender_name'): data['sender_name']=t['nome']`, and validate the settings (hex colors, reply_to) before insert_one, or roll back on failure.", "priority": "HIGH"}
+    ],
+    "minor": [
+      {"endpoint": "settings_service.logo_rel / DEFAULT_LOGO", "issue": "A new tenant without an uploaded logo gets /brand/logo.png, which is the Atelier Signore logo. It appears in the admin header, the public pages and probably the emails. Use a neutral fallback (e.g. a text wordmark with the tenant name)."},
+      {"endpoint": "get_current_user", "issue": "If a user's membership is deactivated, their existing token now gets 403 'Nessun cliente associato' instead of 401. The frontend only logs out on 401, so the user stays in a broken session. The Phase 3 test test_user_create_toggle_deactivate expects 401."},
+      {"endpoint": "seed_phase5 DEMO2026", "issue": "The invitation is 'confermato' but has no confermato_at, so the event card and counters show 0 confermati, while the check-in stats count 1."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Public pages for a suspended tenant or unknown slug (Iscrizione/Invito/Privacy)", "issue": "The backend correctly returns 403 'Pagina non disponibile'. The UI instead shows 'Evento non trovato' / 'Invito non trovato', and the privacy page stays on 'Caricamento…' forever. All of them show the Atelier Signore logo and the footer 'Atelier Signore · Casagiove · Napoli' (fallbacks in brand.js and Iscrizione.jsx). The pages should show a neutral 'Pagina non disponibile'.", "selector": "[data-testid=privacy-text]", "priority": "HIGH"},
+      {"component": "CheckIn page (operatore layout)", "issue": "The check-in page has no tenant-switcher or impersonation-banner. multi@ (operatore in atelier-signore) cannot switch to atelier-demo from /check-in without logging out. A super-admin who opens /check-in while impersonating sees no banner.", "selector": "[data-testid=tenant-switcher]", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [
+      {"flow": "Legacy /invito/<token> for a suspended tenant", "issue": "/public/resolve returns 403, the frontend falls back to atelier-signore, and the user sees 'Invito non trovato' with Signore branding.", "affected_selectors": ["[data-testid=legacy-redirect]"]}
+    ],
+    "design_issues": [
+      {"screen": "Piattaforma", "issues": ["Sospendi uses the native window.confirm instead of the shadcn AlertDialog."]},
+      {"screen": "Admin header at 1920px", "issues": ["The nav label 'Impostazioni' is cut off to 'IMPOSTA.' / 'IMPOST.' next to the tenant switcher or tenant name."]},
+      {"screen": "Iscrizione pubblica", "issues": ["'Data delle nozze' uses the browser's native date input (gg/mm/aaaa) instead of the shadcn calendar."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_atelier_phase5.py", "/app/test_reports/pytest/pytest_phase5.xml"],
+  "action_items": [
+    "CRITICAL: prevent tenant admins from changing the password or name of users who belong to other tenants, and from silently attaching existing users (routes_users.add_member/patch_member)",
+    "HIGH: make POST /api/platform/tenants atomic, defaulting an empty sender_name to nome and validating settings before inserting the tenant",
+    "HIGH: frontend public pages should handle 403 'Pagina non disponibile' and 404 unknown slug with a neutral message and no Atelier Signore logo or footer",
+    "MEDIUM: use a neutral default logo for new tenants instead of the Atelier Signore logo.png",
+    "MEDIUM: add TenantSwitcher and ImpersonationBanner to the CheckIn (and Live) layout",
+    "MINOR: return 401 (or handle 403 in the axios interceptor) when a membership is deactivated or the tenant is suspended while the user is logged in",
+    "MINOR: replace window.confirm with AlertDialog; fix the truncated nav label; set confermato_at on the DEMO2026 seed"
+  ],
+  "critical_code_review_comments": [
+    "The users collection is global, but tenant admins can modify global user fields, which breaks tenant isolation at the account level.",
+    "TenantCollection.update_one with upsert is safe because tenant_id is injected into the filter. The wrapper does not cover bulk_write or replace_one, and neither is used today.",
+    "resolve_public_tenant: an explicit unknown slug returns 404 and a suspended tenant 403. The frontend shows neither state correctly.",
+    "get_current_user writes an audit_log entry for every write made while impersonating, including POST /auth/exit-tenant (noise but harmless)."
+  ],
+  "updated_files": ["/app/backend/tests/test_atelier_phase5.py"],
+  "success_rate": {"backend": "89% (24/27 phase5 tests; the 3 failures are real bugs)", "frontend": "~85% (core flows pass; the suspended-tenant public UX and the check-in switcher fail)"},
+  "seed_data_creation": "Created test tenants via the API and UI, all named TEST_* with slugs test-xxxxxx / test-ui-xxxxx (no delete endpoint, so they remain), plus test_* member users. Cleanup done: removed the TEST_Imp contact and test_victim memberships from atelier-demo, restored atelier-demo colore_primario #1F3A5F, and reactivated atelier-demo and the TEST tenant after the suspend tests. atelier-signore was never suspended. Orphan tenants test-ui-977db and test-ui-2b464 were created because of the sender_name bug.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Run with: cd /app/backend && REACT_APP_BACKEND_URL=... pytest tests/test_atelier_phase5.py (pytest.ini uses xdist). The last 3 TestPlatform tests are regression tests for the bugs above. Phase 3 test failures when run together with phase 5 come from shared ordering state (S dict) and data drift, plus the 401-vs-403 change. Atelier Demo tenant id 6afe2f8472811d425a099cd0, Signore 6afe2f8372811d425a099cc9. Super-admin suspend uses window.confirm, so handle it with page.on('dialog') in Playwright.",
+  "rca of the issue": "Tenant create orphan: routes_platform.create_tenant runs insert_one before _save_settings, and setdefault ignores an existing empty string. Takeover: add_member reuses an existing user without verification, and patch_member writes name and password_hash to raw_db.users globally. Suspended public UX: brand.js catches the error and falls back to /brand/logo.png; the pages show a generic 'non trovato' and ignore the 403 detail."
+}

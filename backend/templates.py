@@ -2,8 +2,11 @@ from datetime import datetime, timedelta, timezone
 from html import escape
 from typing import Optional
 
-from core import PUBLIC_APP_URL, TIPOLOGIE, fmt_rome, invite_link
+from core import PUBLIC_APP_URL, TIPOLOGIE, current_tenant, fmt_rome, invite_link, public_base, tenant_slug
 from settings_service import logo_abs
+
+POWERED_BY = (f'<tr><td align="center" style="padding:0 40px 24px;font-family:Arial,sans-serif;font-size:10px;letter-spacing:1px;color:#9A948C">'
+              f'Powered by <a href="{PUBLIC_APP_URL}" style="color:#1B2A5E;text-decoration:none;font-weight:bold">Nouvelle Eventi</a></td></tr>')
 
 DEFAULT_TESTI = {
     "whatsapp": "Gentile {nome}, Atelier Signore è lieto di invitarLa a «{evento}» il {data} presso {luogo}.\nConfermi la Sua presenza e riceva il Suo pass personale qui: {link}",
@@ -12,6 +15,7 @@ DEFAULT_TESTI = {
     "email_corpo": "Gentile {nome},\nsiamo lieti di invitarLa a vivere con noi questo momento esclusivo.",
     "email_condizioni": "Invito personale e non cedibile. La preghiamo di confermare la Sua presenza dalla pagina personale.",
     "landing": "Gentile {nome},\nsiamo lieti di invitarLa a vivere con noi questo momento esclusivo.",
+    "whatsapp_promemoria": "Gentile {nome}, Le ricordiamo con piacere il Suo appuntamento con Atelier Signore: «{evento}» il {data} presso {luogo}.\nAll'ingresso presenti il QR della Sua pagina personale: {link}",
 }
 TESTI_KEYS = tuple(DEFAULT_TESTI)
 PLACEHOLDERS = ("nome", "cognome", "evento", "data", "luogo", "sessione", "link", "codice")
@@ -19,7 +23,13 @@ PLACEHOLDERS = ("nome", "cognome", "evento", "data", "luogo", "sessione", "link"
 
 def testi(event: dict) -> dict:
     custom = event.get("testi") or {}
-    return {k: (custom.get(k) or DEFAULT_TESTI[k]) for k in TESTI_KEYS}
+    defaults = default_testi()
+    return {k: (custom.get(k) or defaults[k]) for k in TESTI_KEYS}
+
+
+def default_testi() -> dict:
+    nome = (current_tenant() or {}).get("nome") or "Atelier Signore"
+    return {k: v.replace("Atelier Signore", nome) for k, v in DEFAULT_TESTI.items()}
 
 
 def session_of(event: dict, inv: dict) -> Optional[dict]:
@@ -49,8 +59,8 @@ def render(text: str, ctx: dict) -> str:
     return text
 
 
-def whatsapp_text(contact: dict, event: dict, inv: dict) -> str:
-    tpl = testi(event)["whatsapp"]
+def whatsapp_text(contact: dict, event: dict, inv: dict, key: str = "whatsapp") -> str:
+    tpl = testi(event)[key]
     ctx = context(contact, event, inv)
     text = render(tpl, ctx)
     if ctx["sessione"] and "{sessione}" not in tpl:
@@ -84,9 +94,10 @@ def build_email(kind: str, contact: dict, event: dict, inv: dict, settings: dict
     t = testi(event)
     s = session_of(event, inv)
     token = inv["token"]
-    click = f"{PUBLIC_APP_URL}/privacy" if preview else f"{PUBLIC_APP_URL}/api/t/c/{token}?m={kind}"
-    pixel_html = "" if preview else f'<img src="{PUBLIC_APP_URL}/api/t/o/{token}.gif?m={kind}" width="1" height="1" alt="" style="display:block;border:0;width:1px;height:1px">'
-    unsub = f"{PUBLIC_APP_URL}/privacy" if preview else f"{PUBLIC_APP_URL}/disiscrizione/{token}"
+    slug = settings.get("slug") or "atelier-signore"
+    click = f"{public_base()}/privacy" if preview else f"{PUBLIC_APP_URL}/api/t/{slug}/c/{token}?m={kind}"
+    pixel_html = "" if preview else f'<img src="{PUBLIC_APP_URL}/api/t/{slug}/o/{token}.gif?m={kind}" width="1" height="1" alt="" style="display:block;border:0;width:1px;height:1px">'
+    unsub = f"{public_base()}/privacy" if preview else f"{public_base()}/disiscrizione/{token}"
     qr = f"{PUBLIC_APP_URL}/api/public/invitations/{token}/qr.png"
     cover = f"{PUBLIC_APP_URL}/api/files/{event['cover_path']}" if event.get("cover_path") else None
     tip = TIPOLOGIE.get(event.get("tipologia"), ("Evento",))[0]
@@ -141,8 +152,9 @@ Non chiediamo mai dati di pagamento o password via email.<br>
 <a href="{unsub}" style="color:#8C8379">Non desidera più ricevere comunicazioni? Annulli l'iscrizione</a>
 {pixel_html}
 </td></tr>
+{POWERED_BY}
 </table></td></tr></table>"""
-    return subject, html
+    return subject, themed(html, settings)
 
 
 def ics(contact: dict, event: dict, inv: dict) -> str:
@@ -155,8 +167,12 @@ def ics(contact: dict, event: dict, inv: dict) -> str:
     if s:
         desc = f"Sessione: {esc(session_label(s))}\\n" + desc
     location = ", ".join(x for x in (event.get("sede"), event.get("indirizzo")) if x)
-    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Atelier Signore//Gestione Eventi//IT", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
-             "BEGIN:VEVENT", f"UID:{inv['token']}@ateliersignore", f"DTSTAMP:{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}",
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", f"PRODID:-//{tenant_slug() or 'nouvelle-eventi'}//Nouvelle Eventi//IT", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+             "BEGIN:VEVENT", f"UID:{inv['token']}@{tenant_slug() or 'nouvelle-eventi'}", f"DTSTAMP:{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}",
              f"DTSTART:{fmt(start)}", f"DTEND:{fmt(end)}", f"SUMMARY:{esc(event['nome'])}", f"LOCATION:{esc(location)}",
              f"DESCRIPTION:{desc}", f"URL:{invite_link(inv['token'])}", "END:VEVENT", "END:VCALENDAR"]
     return "\r\n".join(lines) + "\r\n"
+
+
+def themed(html: str, settings: dict) -> str:
+    return html.replace("#1A1816", settings.get("colore_primario") or "#1A1816").replace("#B89758", settings.get("colore_accento") or "#B89758")

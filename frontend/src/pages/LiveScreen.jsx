@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, Maximize2 } from "lucide-react";
 import { api } from "@/lib/api";
+import { brandLogo, useBrand } from "@/lib/brand";
+import { ImpersonationBanner } from "@/components/TenantSwitcher";
 import { fmtDateTime, fmtTime } from "@/lib/format";
 
 const POLL_MS = 4000;
@@ -16,6 +18,7 @@ const Big = ({ label, value, testId, accent }) => (
 export default function LiveScreen() {
   const { id } = useParams();
   const [d, setD] = useState(null);
+  const brand = useBrand();
   const [err, setErr] = useState(false);
   useEffect(() => {
     let alive = true;
@@ -26,10 +29,12 @@ export default function LiveScreen() {
   }, [id]);
   if (!d) return <div className="min-h-screen bg-[#141311] text-[#D9C291] grid place-items-center eyebrow">Caricamento…</div>;
   return (
+    <>
+    <ImpersonationBanner />
     <div className="min-h-screen bg-[#141311] text-[#FAF8F5] px-6 sm:px-12 xl:px-20 py-10 flex flex-col" data-testid="live-screen">
       <header className="flex items-start justify-between gap-6 mb-12">
         <div>
-          <img src="/brand/logo-light.svg" alt="Atelier Signore" className="h-8 w-auto mb-6 opacity-90" />
+          {brand?.slug && brand.slug !== "atelier-signore" ? <img src={brandLogo(brand)} alt={brand.nome} className="h-8 w-auto mb-6 opacity-90 brightness-0 invert" data-testid="live-logo" /> : <img src="/brand/logo-light.svg" alt="Atelier Signore" className="h-8 w-auto mb-6 opacity-90" data-testid="live-logo" />}
           <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-normal" data-testid="live-event-name">{d.evento.nome}</h1>
           <p className="text-sm text-[#A59C90] mt-3">{d.evento.sede} · {fmtDateTime(d.evento.data_inizio)}</p>
         </div>
@@ -74,5 +79,6 @@ export default function LiveScreen() {
         </div>
       </section>
     </div>
+    </>
   );
 }

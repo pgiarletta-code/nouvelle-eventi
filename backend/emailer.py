@@ -91,12 +91,12 @@ def _assert_safe_email(subject: str, html: str) -> None:
                 raise ValueError(f"Anchor text {m.group(1)!r} ≠ real link host {real!r} (G3)")
 
 
-async def send_email(*, to: str, subject: str, html: str, from_name: str | None = None) -> str:
+async def send_email(*, to: str, subject: str, html: str, from_name: str | None = None, reply_to: str | None = None) -> str:
     """Raises EmailError with an Italian reason on failure."""
     _assert_safe_email(subject, html)
     payload = {"to": [to], "subject": subject, "html": html, "from_name": from_name or EMAIL_FROM_NAME}
-    if EMAIL_REPLY_TO:
-        payload["contact_email"] = EMAIL_REPLY_TO
+    if reply_to or EMAIL_REPLY_TO:
+        payload["contact_email"] = reply_to or EMAIL_REPLY_TO
     for attempt in range(3):
         try:
             async with httpx.AsyncClient(timeout=30) as client:

@@ -1,3 +1,4 @@
+import { useAuth } from "@/context/AuthContext";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { toast } from "sonner";
@@ -26,6 +27,7 @@ const Detail = ({ label, children }) => children ? (
 ) : null;
 
 export default function EventDetail() {
+  const { user } = useAuth();
   const { id } = useParams();
   const [ev, setEv] = useState(null);
   const [uploading, setUploading] = useState(false);
@@ -68,7 +70,7 @@ export default function EventDetail() {
       <section className="grid lg:grid-cols-[1.25fr_1fr] gap-10 lg:gap-16 mb-14 fade-up">
         <div className="relative aspect-[16/10] bg-[#F5EFE6] overflow-hidden">
           {ev.cover_url ? <img src={assetUrl(ev.cover_url)} alt={ev.nome} className="h-full w-full object-cover" data-testid="event-cover-image" />
-            : <div className="h-full grid place-items-center font-display text-5xl text-[#DDD2C1] tracking-[0.3em]">AS</div>}
+            : <div className="h-full grid place-items-center font-display text-5xl text-[#DDD2C1] tracking-[0.3em]">{(user?.tenant?.nome || "AS").split(" ").map((w) => w[0]).join("").slice(0, 3)}</div>}
           <button onClick={() => fileRef.current?.click()} className="absolute bottom-4 right-4 btn-sm btn bg-white/90 backdrop-blur text-[#1A1816] hover:bg-white" data-testid="event-cover-upload-button">
             <Camera size={13} />{uploading ? "Caricamento…" : "Cambia copertina"}
           </button>

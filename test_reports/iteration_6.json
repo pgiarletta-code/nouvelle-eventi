@@ -1,0 +1,59 @@
+{
+  "summary": "Retest of iteration_5 fixes for Phase 5 multi-tenant. Every requested fix is verified on the backend and in the UI. Backend: test_atelier_phase5.py passes 27/27. The new test_atelier_phase5_fixes.py passes 14/17; the 3 failures are new tenant-branding leaks, not regressions. UI (Playwright): unknown-slug and suspended-tenant public pages, legacy redirect, wordmark logo, Piattaforma create with validation and the suspend AlertDialog, the tenant switcher and impersonation banner on check-in, logout after deactivation, the 1920px header, Signore smoke on 6 pages, Demo iscrizione branding, and super-admin Entra/exit all work.",
+  "verified_fixes": [
+    "POST /api/users with an existing email from another tenant returns 422 with fields.email = 'Email già registrata: per associare un utente esistente contatta Studio Nouvelle'",
+    "PATCH name or password of a shared user (multi@) by the Demo admin returns 403; the password and name are unchanged",
+    "Super-admin /platform/tenants/{id}/members still attaches an existing user; that user then gets the 'scegli-cliente' chooser at login",
+    "Creating a tenant with an empty sender_name succeeds and sender_name defaults to nome (API and UI)",
+    "An invalid colore_primario, colore_accento or reply_to returns 422 with field errors and no orphan tenant is saved (API and UI)",
+    "A new tenant gets logo_url /api/public/wordmark.svg?t=<slug>; the SVG contains the tenant name and its primary colour; the admin header and public invito/privacy pages show it",
+    "Unknown slug on /<slug>/iscrizione, /<slug>/invito and /<slug>/privacy shows page-unavailable with no Signore branding",
+    "Suspended TEST tenant: the slugged pages and legacy /invito/<token> show page-unavailable; the API returns 403; after reactivation the legacy link redirects to /<slug>/invito/<token>",
+    "The suspend AlertDialog works: Annulla keeps the tenant ATTIVO, Sospendi sets it SOSPESO, Riattiva restores it",
+    "/check-in shows the tenant-switcher for multi@ (options Signore and Demo); switching to Demo goes to the admin area",
+    "Super-admin impersonating Demo sees the impersonation-banner on /check-in; exit returns to /piattaforma",
+    "Deactivated membership: /auth/me returns 401 'Utente disattivato'; the UI goes to /login on the next API call; logging in again shows 'Utente disattivato'",
+    "At 1920px the nav is not truncated (scrollWidth equals clientWidth) and IMPOSTAZIONI is fully visible; the user name and tenant are stacked on the right"
+  ],
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/events/{id}/testi (templates.DEFAULT_TESTI) and the WhatsApp send/promemoria", "issue": "The default 'whatsapp' and 'whatsapp_promemoria' texts hardcode 'Atelier Signore è lieto di invitarLa…' and '…appuntamento con Atelier Signore'. Every tenant, including Atelier Demo, would send WhatsApp messages naming Atelier Signore. Cross-tenant branding leak; priority MEDIUM-HIGH."},
+      {"endpoint": "settings_service.DEFAULT_PRIVACY for new tenants (line 15)", "issue": "The default privacy text for a new tenant still says 'scrivendo a info@ateliersignore.it'. Only the line 11 phrase is replaced."},
+      {"endpoint": "GET /api/public/invitations/{token}/calendar.ics", "issue": "PRODID '-//Atelier Signore//…' and UID '@ateliersignore' are hardcoded for every tenant."},
+      {"endpoint": "/api/platform/tenants", "issue": "There is no endpoint to delete or archive a tenant. Every test run leaves TEST_ tenants behind (about 30 now) and the super-admin list and platform totals get polluted."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "wordmark.svg (routes_public.wordmark)", "issue": "The SVG is a fixed 360px wide with font-size 30. Long tenant names are clipped on both sides (for example 'ST_FIX TEST-FIX-88I') in the admin header and the invito header. Use textLength/lengthAdjust or compute the width from the name length.", "selector": "[data-testid=brand-logo]", "priority": "LOW"},
+      {"component": "lib/brand.js", "issue": "Until the tenant brand loads (and on a network error) the code falls back to /brand/logo.png. This briefly flashes the Atelier Signore logo after Entra into another tenant.", "selector": "[data-testid=brand-logo]", "priority": "LOW"},
+      {"component": "CheckIn event select", "issue": "While /checkin/events is still loading, the select shows 'Nessun evento disponibile' instead of a loading state.", "selector": "[data-testid=checkin-event-select]", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Login (shared)", "issues": ["After logging out from another tenant, the login page keeps that tenant's primary colour on the ENTRA button but shows the Atelier Signore logo and hero. The theme is inconsistent on the shared login."]},
+      {"screen": "LiveScreen", "issues": ["No ImpersonationBanner or TenantSwitcher on /live/:id. This was suggested in iteration_5; only CheckIn was fixed."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_atelier_phase5_fixes.py", "/app/backend/tests/test_atelier_phase5.py", "/app/test_reports/pytest/phase5_fixes.xml"],
+  "action_items": [
+    "MEDIUM-HIGH: make the DEFAULT_TESTI whatsapp and whatsapp_promemoria texts tenant-neutral (for example use the tenant's sender_name/nome placeholder) so Atelier Demo and new tenants don't send 'Atelier Signore' in WhatsApp messages",
+    "MEDIUM: replace info@ateliersignore.it in the new-tenant privacy text with the tenant's atelier_email (or a neutral phrase)",
+    "LOW: make the ICS PRODID and UID tenant-neutral",
+    "LOW: make the wordmark SVG fit long names (textLength or a dynamic width)",
+    "LOW: show a neutral placeholder instead of the Signore logo.png while the brand is loading",
+    "LOW: consider an archive/delete endpoint for tenants (test pollution)"
+  ],
+  "critical_code_review_comments": [
+    "The routes_users add_member and patch_member guards are correct: tenant admins can change role, attivo and puo_fuori_lista on a shared user's own membership, while name and password are blocked with 403",
+    "The tenant-create validation now runs before insert_one; _save_settings runs after insert but only with pre-validated data. The create is still not transactional: if update_settings raises for something _validate does not check, an orphan tenant could still appear",
+    "When a tenant is suspended while a user is logged in, get_current_user returns 403 'Cliente sospeso'; the axios interceptor only handles 401, so the user stays on a broken page instead of being logged out"
+  ],
+  "updated_files": ["/app/backend/tests/test_atelier_phase5_fixes.py (new)", "/app/frontend/src/components/platform/TenantDialog.jsx (added data-testid tenant-colore_*-error)"],
+  "success_rate": {"backend": "41/44 (93%); all requested fixes pass, the 3 failures are new branding-leak findings", "frontend": "100% of requested fix flows"},
+  "seed_data_creation": "Created TEST tenants test-fix-88e44 (with contact TEST_Ospite, event TEST_Evento and an invitation), test-fix-4f740 and test-ui-16bc6, plus TEST users test_admin_/test_op_/test_deact_*@example.com. All tenants were reactivated and are ATTIVO. The temporary multi@ membership in test-fix-88e44 was deleted by id. atelier-signore and atelier-demo are ATTIVO and untouched.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: cd /app/backend && REACT_APP_BACKEND_URL=... pytest tests/test_atelier_phase5_fixes.py tests/test_atelier_phase5.py -n 0. The TestBrandingLeaks class covers the open issues. Each run creates 2 TEST tenants (there is no delete API). The Atelier Signore tenant contains about 85 events because earlier test runs left test events there (data drift), and one TEST event has a missing cover file (404)."
+}

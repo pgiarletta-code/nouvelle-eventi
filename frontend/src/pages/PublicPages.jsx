@@ -9,7 +9,7 @@ export function Privacy() {
   return (
     <PublicShell brand={brand}>
       <article className="px-6 py-12 fade-up" data-testid="privacy-page">
-        <p className="eyebrow mb-3">Atelier Signore</p>
+        <p className="eyebrow mb-3">{brand?.nome || "Atelier Signore"}</p>
         <h1 className="font-display text-4xl mb-8">Informativa privacy</h1>
         <div className="text-sm leading-relaxed text-[#2C2926] whitespace-pre-line" data-testid="privacy-text">{brand?.privacy_text || "Caricamento…"}</div>
         <button onClick={() => window.history.back()} className="btn-outline mt-10" data-testid="privacy-back-button">Torna indietro</button>
@@ -31,7 +31,7 @@ export function Disiscrizione() {
         <h1 className="font-display text-4xl mb-6">Gestione iscrizione</h1>
         {done ? <p className="text-sm" data-testid="unsubscribe-result">{done}</p> : state && (
           <>
-            <p className="text-sm text-[#57514A] mb-8">Gentile {state.nome}, confermi di non voler più ricevere comunicazioni da Atelier Signore.</p>
+            <p className="text-sm text-[#57514A] mb-8">Gentile {state.nome}, confermi di non voler più ricevere comunicazioni da {brand?.nome || "Atelier Signore"}.</p>
             <button onClick={confirm} className="btn-primary" data-testid="unsubscribe-confirm-button">Conferma disiscrizione</button>
           </>
         )}

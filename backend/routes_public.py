@@ -4,18 +4,18 @@ from datetime import datetime
 from typing import Optional
 
 import qrcode
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from capacity import CLOSED, check_fit, event_lock, occupancy, process_waitlist, queue_position, seats_left
-from core import EVENT_STATI, TIPOLOGIE, db, invite_link, normalize_phone, now_iso, oid
+from core import EVENT_STATI, TIPOLOGIE, db, public_ctx, tenant_slug, invite_link, normalize_phone, now_iso, oid
 from models import Event, Invitation
 from routes_events import event_counters
 from storage import get_object
 from templates import ics, landing_text, session_label, session_of
 
-router = APIRouter(tags=["pubblico"])
+router = APIRouter(tags=["pubblico"], dependencies=[Depends(public_ctx)])
 
 
 async def _load(token: str) -> tuple[Invitation, Event, dict]:
@@ -236,3 +236,23 @@ async def get_file(path: str):
 
 
 __all__ = ["router", "event_counters"]
+
+
+@router.get("/public/resolve")
+@router.get("/public/resolve/{token}")
+async def resolve_tenant():
+    """Legacy links: returns the tenant slug for host/token (default Atelier Signore)."""
+    return {"slug": tenant_slug()}
+
+
+@router.get("/public/wordmark.svg")
+async def wordmark():
+    """Neutral text logo for tenants without an uploaded logo."""
+    from html import escape
+    from settings_service import get_settings
+    s = await get_settings()
+    name = s["nome"].upper()
+    w = max(160, len(name) * 24 + 20)
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="80" viewBox="0 0 {w} 80"><text x="{w // 2}" y="50" text-anchor="middle" '
+           f'font-family="Georgia, serif" font-size="30" letter-spacing="4" fill="{s["colore_primario"]}">{escape(name)}</text></svg>')
+    return Response(content=svg, media_type="image/svg+xml", headers={"Cache-Control": "public, max-age=300"})

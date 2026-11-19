@@ -53,6 +53,7 @@ class Event(BaseDocument):
     promemoria_attivo: bool = True
     punti_accesso: list[str] = Field(default_factory=list)
     checkout_attivo: bool = False
+    iscrizione_pubblica: bool = False
     created_at: str = Field(default_factory=now_iso)
 
 
@@ -97,6 +98,9 @@ class Invitation(BaseDocument):
     bloccato: bool = False
     bloccato_at: Optional[str] = None
     bloccato_motivo: str = ""
+    promemoria_whatsapp_at: Optional[str] = None
+    origine: str = "admin"
+    utm: dict = Field(default_factory=dict)
     created_at: str = Field(default_factory=now_iso)
 
 
@@ -134,6 +138,7 @@ class FollowUp(BaseDocument):
     event_id: Optional[str] = None
     tipo: str = "chiamata"
     data: Optional[str] = None
+    data_scadenza: Optional[str] = None
     esito: str = ""
     nota: str = ""
     stato: str = "da_contattare"

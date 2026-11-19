@@ -4,8 +4,9 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { api, errMsg } from "@/lib/api";
 import { FU_STATI, FU_TIPI } from "@/lib/format";
 import { Field, NSelect } from "@/components/ui-atelier";
+import DateField from "@/components/DateField";
 
-const EMPTY = { tipo: "appuntamento", data: "", esito: "", nota: "", stato: "da_contattare" };
+const EMPTY = { tipo: "appuntamento", data: "", data_scadenza: "", esito: "", nota: "", stato: "da_contattare" };
 
 export default function FollowUpDialog({ target, contactId, onClose, onSaved }) {
   const [f, setF] = useState(EMPTY);
@@ -13,7 +14,7 @@ export default function FollowUpDialog({ target, contactId, onClose, onSaved }) 
   const save = async (e) => {
     e.preventDefault();
     try {
-      await api.post("/followups", { ...f, data: f.data || null, contact_id: contactId, event_id: target.event_id });
+      await api.post("/followups", { ...f, data: f.data || null, data_scadenza: f.data_scadenza || null, contact_id: contactId, event_id: target.event_id });
       toast.success("Follow-up aggiunto"); onSaved(); onClose();
     } catch (err) { toast.error(errMsg(err)); }
   };
@@ -28,8 +29,9 @@ export default function FollowUpDialog({ target, contactId, onClose, onSaved }) 
         <form onSubmit={save} className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <Field label="Tipo"><NSelect value={f.tipo} onChange={set("tipo")} options={FU_TIPI} testId="followup-type-select" /></Field>
-            <Field label="Data"><input type="date" value={f.data} onChange={(e) => set("data")(e.target.value)} className="input-lux" data-testid="followup-date-input" /></Field>
+            <Field label="Data attività"><DateField value={f.data} onChange={set("data")} testId="followup-date-input" /></Field>
           </div>
+          <Field label="Data scadenza" hint="Compare nel riepilogo email del mattino"><DateField value={f.data_scadenza} onChange={set("data_scadenza")} testId="followup-scadenza-input" /></Field>
           <Field label="Esito"><input value={f.esito} onChange={(e) => set("esito")(e.target.value)} className="input-lux" placeholder="Es. prova fissata" data-testid="followup-esito-input" /></Field>
           <Field label="Nota"><textarea value={f.nota} onChange={(e) => set("nota")(e.target.value)} rows={3} className="input-lux" data-testid="followup-nota-input" /></Field>
           <Field label="Stato"><NSelect value={f.stato} onChange={set("stato")} options={FU_STATI} testId="followup-stato-select" /></Field>

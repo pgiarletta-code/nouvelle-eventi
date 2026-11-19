@@ -1,3 +1,4 @@
+import { useAuth } from "@/context/AuthContext";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { CalendarDays, MapPin, Plus, Search } from "lucide-react";
@@ -10,13 +11,14 @@ const TABS = { "": "Tutti", ...EVENT_STATI };
 
 const EventCard = ({ ev, i }) => {
   const c = ev.counters;
+  const { user } = useAuth();
   const pct = ev.max_partecipanti ? Math.min(100, Math.round((c.posti_confermati / ev.max_partecipanti) * 100)) : null;
   return (
     <Link to={`/eventi/${ev.id}`} className="group card-lux block fade-up hover:border-[#DDD2C1]" style={{ animationDelay: `${i * 60}ms`, transition: "border-color .2s" }} data-testid={`event-card-${ev.codice}`}>
       <div className="aspect-[16/9] overflow-hidden bg-[#F5EFE6]">
         {ev.cover_url
           ? <img src={assetUrl(ev.cover_url)} alt={ev.nome} className="h-full w-full object-cover group-hover:scale-[1.03]" style={{ transition: "transform .8s" }} />
-          : <div className="h-full grid place-items-center font-display text-3xl text-[#DDD2C1] tracking-[0.3em]">AS</div>}
+          : <div className="h-full grid place-items-center font-display text-3xl text-[#DDD2C1] tracking-[0.3em]">{(user?.tenant?.nome || "AS").split(" ").map((w) => w[0]).join("").slice(0, 3)}</div>}
       </div>
       <div className="p-6 sm:p-7">
         <div className="flex items-center justify-between gap-3 mb-4">

@@ -35,6 +35,11 @@ Manage the full lifecycle of an Atelier Signore event (sfilata, open day, trunk 
 | F-24 | Branding from ateliersignore.it (official logo, collection images) across app, emails, landing | All | 2 |
 | F-25 | Live room screen: real-time entries, confirmed and latest arrivals | Admin | 3 |
 | F-26 | Excel export per event of invitees, confirmations and attendance | Admin | 3 |
+| F-27 | Comparison report across past events (attendance, no-show by channel and sede) | Admin | 4 |
+| F-28 | Daily morning email to admins with today's follow-ups | Admin | 4 |
+| F-29 | Atelier-styled date/time picker replacing native browser pickers | All | 4 |
+| F-30 | Public event registration form (shareable link/embed) creating leads + invitations | Lead, Admin | 4 |
+| F-31 | Prefilled WhatsApp reminder for confirmed guests without email | Admin | 4 |
 | F-17 | Advanced access control: register unlisted guest (if authorized), anomaly reporting, notes, check-out, access point, manual authorization, "partecipante non autorizzato" | Operatore | 3 |
 | F-18 | Event reports & follow-up: invited/confirmed/attended/no-show, by channel/sede; post-event commercial activities on contact | Admin | 3 |
 | F-19 | Integration with Studio Nouvelle custom CRM via API (sync contacts and event data) | Admin | 4 |
@@ -45,7 +50,9 @@ Manage the full lifecycle of an Atelier Signore event (sfilata, open day, trunk 
 - **Phase 1 – MVP**: core loop end to end (login, contacts + CSV, event, invite, send email/WhatsApp link, landing confirm + QR, check-in scan, contact history). F-1…F-11. Docs: [phase1/requirement.md](phase1/requirement.md), [phase1/journeys.md](phase1/journeys.md)
 - **Phase 2 – Inviti avanzati**: sessions, advanced clusters, invitation design per channel, landing extras, email tracking, reminder, waiting list, official branding. F-12…F-16, F-22, F-23, F-24. Docs: [phase2/requirement.md](phase2/requirement.md), [phase2/journeys.md](phase2/journeys.md)
 - **Phase 3 – Accessi avanzati e report**: F-17, F-18, F-25, F-26. Docs: [phase3/requirement.md](phase3/requirement.md), [phase3/journeys.md](phase3/journeys.md)
-- **Phase 4 – Integrazioni esterne**: CRM API, SPOKI, other email providers. F-19…F-21 (need docs/keys from the client).
+- **Phase 4 – Extra**: F-27…F-31. Docs: [phase4/requirement.md](phase4/requirement.md), [phase4/journeys.md](phase4/journeys.md)
+- **Phase 5 – Multi-tenant "Nouvelle Eventi"**: Studio Nouvelle super-admin, Atelier Signore as first tenant, total data separation, per-tenant branding, multi-tenant logins, path-based public URLs on nouvelleventi.it (+ optional custom host per tenant). Docs: [phase5/requirement.md](phase5/requirement.md), [phase5/journeys.md](phase5/journeys.md)
+- **Phase 6 – Integrazioni esterne**: CRM API, nouvellewhatsapp, other email providers. F-19…F-21 (need docs/keys from the client), per tenant.
 
 ## UI/UX Rules
 - Elegant bridal-atelier aesthetic (ivory/white, black typography, gold accent), clean and luxurious, not generic.

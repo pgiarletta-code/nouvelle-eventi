@@ -18,7 +18,7 @@ class EmailChannel:
         settings = await get_settings()
         subject, html = build_email(kind, contact, event, inv, settings, extra)
         try:
-            return None, await send_email(to=contact["email"], subject=subject, html=html, from_name=settings["sender_name"])
+            return None, await send_email(to=contact["email"], subject=subject, html=html, from_name=settings["sender_name"], reply_to=settings.get("reply_to"))
         except EmailError as e:
             return str(e), None
         except ValueError as e:
@@ -28,11 +28,11 @@ class EmailChannel:
 class WhatsAppLinkChannel:
     name = "whatsapp"
 
-    def link(self, contact: dict, event: dict, inv: dict) -> Optional[str]:
+    def link(self, contact: dict, event: dict, inv: dict, key: str = "whatsapp") -> Optional[str]:
         phone = contact.get("telefono_norm")
         if not phone:
             return None
-        return f"https://wa.me/{phone}?text={quote(whatsapp_text(contact, event, inv))}"
+        return f"https://wa.me/{phone}?text={quote(whatsapp_text(contact, event, inv, key))}"
 
 
 CHANNELS = {"email": EmailChannel(), "whatsapp": WhatsAppLinkChannel()}

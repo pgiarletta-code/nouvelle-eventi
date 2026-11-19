@@ -6,6 +6,7 @@ import { useAuth } from "@/context/AuthContext";
 import { api, errMsg } from "@/lib/api";
 import { fmtDateTime, INVITO_STATI } from "@/lib/format";
 import { Brand } from "@/components/AdminLayout";
+import { ImpersonationBanner, TenantSwitcher } from "@/components/TenantSwitcher";
 import QrScanner from "@/components/checkin/QrScanner";
 import ResultBanner from "@/components/checkin/ResultBanner";
 import { AnomalyDialog, NoteDialog, UnlistedDialog } from "@/components/checkin/CheckinDialogs";
@@ -108,10 +109,12 @@ export default function CheckIn() {
 
   return (
     <div className="min-h-screen bg-[#FAF8F5]" data-testid="checkin-page">
+      <ImpersonationBanner />
       <header className="sticky top-0 z-20 bg-[#FAF8F5]/90 backdrop-blur-xl border-b border-[#EBE3D7]">
         <div className="max-w-xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
           <Brand small />
           <div className="flex items-center gap-1">
+            <TenantSwitcher />
             {user?.role === "admin" && <Link to="/" className="btn-ghost btn-sm" data-testid="checkin-admin-link"><LayoutGrid size={14} /><span className="hidden sm:inline">Pannello</span></Link>}
             <button onClick={() => { logout(); navigate("/login"); }} className="btn-ghost btn-sm" data-testid="checkin-logout-button"><LogOut size={14} /><span className="hidden sm:inline">Esci</span></button>
           </div>

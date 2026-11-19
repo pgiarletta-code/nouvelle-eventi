@@ -5,7 +5,7 @@ import { api, errMsg } from "@/lib/api";
 import { Field } from "@/components/ui-atelier";
 
 const LABELS = { whatsapp: "Messaggio WhatsApp", email_oggetto: "Email · oggetto", email_intestazione: "Email · intestazione", email_corpo: "Email · corpo",
-  email_condizioni: "Email · condizioni di partecipazione", landing: "Pagina invito · testo di benvenuto" };
+  email_condizioni: "Email · condizioni di partecipazione", landing: "Pagina invito · testo di benvenuto", whatsapp_promemoria: "Promemoria WhatsApp (senza email)" };
 
 export default function TestiPanel({ eventId }) {
   const [t, setT] = useState(null);

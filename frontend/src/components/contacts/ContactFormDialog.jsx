@@ -5,6 +5,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { api, errMsg } from "@/lib/api";
 import { FONTI } from "@/lib/format";
 import { Field, NSelect } from "@/components/ui-atelier";
+import DateField from "@/components/DateField";
 
 const EMPTY = { nome: "", cognome: "", email: "", telefono: "", tipo: "lead", fonte: "manuale", sede: "", data_nozze: "", consenso_whatsapp: false, consenso_newsletter: false, note: "",
   provincia: "", regione: "", campagna_meta: "", collezione_interesse: "", appuntamento_effettuato: false, data_appuntamento: "", fascia_valore: "", data_acquisizione: "" };
@@ -50,15 +51,15 @@ export default function ContactFormDialog({ open, onOpenChange, contact, onSaved
           <Field label="Tipo"><NSelect value={f.tipo} onChange={set("tipo")} options={{ cliente: "Cliente", lead: "Lead" }} testId="contact-tipo-select" /></Field>
           <Field label="Fonte"><NSelect value={f.fonte} onChange={set("fonte")} options={FONTI} testId="contact-fonte-select" /></Field>
           <Field label="Sede">{inp("sede", { placeholder: "Salerno" })}</Field>
-          <Field label="Data nozze">{inp("data_nozze", { type: "date" })}</Field>
+          <Field label="Data nozze"><DateField value={f.data_nozze || ""} onChange={(v) => setF((c) => ({ ...c, data_nozze: v }))} testId="contact-data_nozze-input" /></Field>
           <Field label="Provincia">{inp("provincia", { placeholder: "SA", maxLength: 2 })}</Field>
           <Field label="Regione">{inp("regione", { placeholder: "Campania" })}</Field>
           <Field label="Campagna Meta">{inp("campagna_meta")}</Field>
           <Field label="Collezione di interesse">{inp("collezione_interesse", { placeholder: "Sposa 2027" })}</Field>
           <Field label="Fascia di valore"><NSelect value={f.fascia_valore} onChange={set("fascia_valore")} options={FASCE} placeholder="Non indicata" testId="contact-fascia-select" /></Field>
-          <Field label="Data acquisizione lead">{inp("data_acquisizione", { type: "date" })}</Field>
+          <Field label="Data acquisizione lead"><DateField value={f.data_acquisizione || ""} onChange={(v) => setF((c) => ({ ...c, data_acquisizione: v }))} testId="contact-data_acquisizione-input" /></Field>
           <label className="flex items-center gap-3 text-sm"><Checkbox checked={f.appuntamento_effettuato} onCheckedChange={(v) => set("appuntamento_effettuato")(!!v)} data-testid="contact-appuntamento-checkbox" />Appuntamento effettuato</label>
-          <Field label="Data appuntamento">{inp("data_appuntamento", { type: "date" })}</Field>
+          <Field label="Data appuntamento"><DateField value={f.data_appuntamento || ""} onChange={(v) => setF((c) => ({ ...c, data_appuntamento: v }))} testId="contact-data_appuntamento-input" /></Field>
           <label className="flex items-center gap-3 text-sm"><Checkbox checked={f.consenso_whatsapp} onCheckedChange={(v) => set("consenso_whatsapp")(!!v)} data-testid="contact-consenso-whatsapp" />Consenso WhatsApp</label>
           <label className="flex items-center gap-3 text-sm"><Checkbox checked={f.consenso_newsletter} onCheckedChange={(v) => set("consenso_newsletter")(!!v)} data-testid="contact-consenso-newsletter" />Consenso newsletter</label>
           <div className="sm:col-span-2"><Field label="Note"><textarea value={f.note} onChange={set("note")} rows={3} className="input-lux" data-testid="contact-note-input" /></Field></div>

@@ -5,9 +5,9 @@ import json
 import os
 import time
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse, Response
-from core import PUBLIC_APP_URL, db, oid
+from core import PUBLIC_APP_URL, db, invite_link, oid, public_ctx
 from tracking import record_tracking
 
 router = APIRouter(tags=["tracking"])
@@ -16,20 +16,22 @@ WEBHOOK_TYPES = {"email.delivered": "consegna", "email.opened": "apertura", "ema
                  "email.bounced": "bounce", "email.complained": "reclamo"}
 
 
-@router.get("/t/o/{token}.gif")
+@router.get("/t/o/{token}.gif", dependencies=[Depends(public_ctx)])
+@router.get("/t/{slug}/o/{token}.gif", dependencies=[Depends(public_ctx)])
 async def open_pixel(token: str, m: str = "invito"):
     await record_tracking({"token": token}, "apertura", "pixel", m)
     return Response(content=PIXEL, media_type="image/gif", headers={"Cache-Control": "no-store, max-age=0"})
 
 
-@router.get("/t/c/{token}")
+@router.get("/t/c/{token}", dependencies=[Depends(public_ctx)])
+@router.get("/t/{slug}/c/{token}", dependencies=[Depends(public_ctx)])
 async def click(token: str, m: str = "invito"):
     inv = await record_tracking({"token": token}, "click", "link", m)
-    target = f"{PUBLIC_APP_URL}/invito/{token}" if inv else PUBLIC_APP_URL
+    target = invite_link(token) if inv else PUBLIC_APP_URL
     return RedirectResponse(target, status_code=302)
 
 
-@router.get("/public/unsubscribe/{token}")
+@router.get("/public/unsubscribe/{token}", dependencies=[Depends(public_ctx)])
 async def unsubscribe_status(token: str):
     inv = await db.invitations.find_one({"token": token}, {"contact_id": 1})
     if not inv:
@@ -38,7 +40,7 @@ async def unsubscribe_status(token: str):
     return {"nome": contact.get("nome", ""), "iscritto": bool(contact.get("consenso_newsletter"))}
 
 
-@router.post("/public/unsubscribe/{token}")
+@router.post("/public/unsubscribe/{token}", dependencies=[Depends(public_ctx)])
 async def unsubscribe(token: str):
     if not await record_tracking({"token": token}, "disiscrizione", "link"):
         raise HTTPException(status_code=404, detail="Link non valido")

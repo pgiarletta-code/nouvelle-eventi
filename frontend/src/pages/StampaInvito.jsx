@@ -22,7 +22,7 @@ export default function StampaInvito() {
         <button onClick={() => window.print()} className="btn-primary btn-sm" data-testid="print-button"><Printer size={13} />Stampa</button>
       </div>
       <article className="max-w-[148mm] mx-auto bg-white border border-[#DDD2C1] print:border-0 px-10 py-12 text-center">
-        <img src={brandLogo(brand)} alt="Atelier Signore" className="h-9 w-auto mx-auto object-contain" data-testid="print-logo" />
+        <img src={brandLogo(brand)} alt={brand?.nome || "Atelier Signore"} className="h-9 w-auto mx-auto object-contain" data-testid="print-logo" />
         <div className="gold-rule w-16 mx-auto my-8" />
         <p className="eyebrow mb-3">{ev.tipologia_label} · Invito personale</p>
         <h1 className="font-display text-4xl leading-tight" data-testid="print-event-name">{ev.nome}</h1>

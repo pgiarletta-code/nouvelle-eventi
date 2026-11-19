@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { Plus } from "lucide-react";
@@ -48,6 +48,7 @@ const FollowUps = ({ r, onAdd }) => (
       <div key={f.id} className="text-xs border border-[#EBE3D7] bg-white p-2" data-testid={`contact-event-followup-${f.id}`}>
         <div className="flex items-center justify-between gap-2 mb-1"><span className="font-semibold">{f.tipo_label}{f.data ? ` · ${fmtDate(f.data)}` : ""}</span><FuStato f={f} /></div>
         {f.esito && <div>{f.esito}</div>}
+        {f.data_scadenza && f.stato !== "fatto" && <div className={f.scaduto ? "text-[#B91C1C]" : "text-[#92400E]"} data-testid={`contact-event-followup-scadenza-${f.id}`}>Scadenza {fmtDate(f.data_scadenza)}{f.scaduto ? " · scaduto" : ""}</div>}
         {f.nota && <div className="text-[#8C8379]">{f.nota}</div>}
       </div>
     ))}
@@ -76,6 +77,7 @@ const NoteEditor = ({ row }) => {
 export default function ContactEvents({ contactId }) {
   const [rows, setRows] = useState(null);
   const [fuTarget, setFuTarget] = useState(null);
+  const scrollRef = useRef();
   const load = useCallback(() => api.get(`/contacts/${contactId}/events`).then((r) => setRows(r.data)), [contactId]);
   useEffect(() => { load(); }, [load]);
 
@@ -84,13 +86,13 @@ export default function ContactEvents({ contactId }) {
       <p className="eyebrow mb-2">Storico partecipazioni</p>
       <h2 className="font-display text-3xl sm:text-4xl mb-6">Eventi</h2>
       {rows === null ? <div className="eyebrow">Caricamento…</div> : rows.length === 0 ? <Empty text="Nessun invito per questo contatto." testId="contact-events-empty" /> : (
-        <div className="card-lux overflow-x-auto">
+        <div className="card-lux overflow-x-auto" ref={scrollRef}>
           <table className="w-full text-sm min-w-[1240px]" data-testid="contact-events-table">
             <thead><tr className="text-left">{["Evento", "Data invio", "Canale", "Stato consegna", "Accessi", "Partecipazione", "Note", "Follow-up"].map((h) => <th key={h} className="py-3 px-4 eyebrow font-semibold">{h}</th>)}</tr></thead>
             <tbody>
               {rows.map((r) => (
                 <tr key={r.invitation_id} className="border-t border-[#EBE3D7] align-top" data-testid={`contact-event-row-${r.codice}`}>
-                  <td className="py-4 px-4 min-w-[320px]">
+                  <td className="py-4 px-4 min-w-[260px] sticky left-0 z-[1] bg-white shadow-[1px_0_0_#EBE3D7]">
                     <Link to={`/eventi/${r.event_id}`} className="font-display text-lg hover:underline underline-offset-4">{r.evento}</Link>
                     <div className="text-xs text-[#8C8379]">{fmtDateTime(r.data_evento)} · {r.stato_evento_label}</div>
                     {r.sessione && <div className="text-xs text-[#57514A]" data-testid={`contact-event-session-${r.codice}`}>Sessione: {r.sessione}</div>}
@@ -115,7 +117,7 @@ export default function ContactEvents({ contactId }) {
           </table>
         </div>
       )}
-      <FollowUpDialog target={fuTarget} contactId={contactId} onClose={() => setFuTarget(null)} onSaved={load} />
+      <FollowUpDialog target={fuTarget} contactId={contactId} onClose={() => { setFuTarget(null); requestAnimationFrame(() => scrollRef.current?.scrollTo({ left: 0, behavior: "smooth" })); }} onSaved={load} />
     </section>
   );
 }

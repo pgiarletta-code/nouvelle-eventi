@@ -252,7 +252,7 @@ class TestLanding:
         import zxingcpp
         from PIL import Image
         res = zxingcpp.read_barcodes(Image.open(io.BytesIO(png.content)))
-        assert res and res[0].text == f"{BASE_URL}/invito/{t}", res[0].text if res else None
+        assert res and res[0].text == f"{BASE_URL}/atelier-signore/invito/{t}", res[0].text if res else None
         r = requests.post(f"{API}/public/invitations/{t}/cancel")
         assert r.json()["stato"] == "annullato"
         assert admin.get(f"{API}/events/{ev['id']}").json()["counters"]["annullati"] == 1

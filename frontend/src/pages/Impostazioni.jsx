@@ -4,22 +4,30 @@ import { ImagePlus, RotateCcw } from "lucide-react";
 import { api, assetUrl, errMsg, fieldErrors } from "@/lib/api";
 import { resetBrandCache } from "@/lib/brand";
 import { Field, PageHeader } from "@/components/ui-atelier";
+import { Switch } from "@/components/ui/switch";
 
-const FIELDS = [["sender_name", "Nome mittente email *"], ["atelier_email", "Email atelier"], ["atelier_telefono", "Telefono"], ["atelier_orari", "Orari"]];
+const FIELDS = [["sender_name", "Nome mittente email *"], ["reply_to", "Email di risposta (reply-to)"], ["atelier_email", "Email atelier"], ["atelier_telefono", "Telefono"], ["atelier_orari", "Orari"], ["colore_primario", "Colore primario (#RRGGBB)"], ["colore_accento", "Colore accento (#RRGGBB)"]];
 
 export default function Impostazioni() {
   const [s, setS] = useState(null);
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
   const ref = useRef();
-  useEffect(() => { api.get("/settings").then((r) => setS(r.data)); }, []);
+  const [digest, setDigest] = useState(null);
+  useEffect(() => { api.get("/settings").then((r) => setS(r.data)); api.get("/users/me/digest").then((r) => setDigest(r.data)); }, []);
+  const saveDigest = async (d) => {
+    try { setDigest((await api.put("/users/me/digest", d)).data); toast.success("Preferenze riepilogo salvate"); } catch (e) { toast.error(errMsg(e)); }
+  };
+  const sendDigest = async () => {
+    try { toast.success((await api.post("/followups/digest/invia")).data.message); } catch (e) { toast.error(errMsg(e)); }
+  };
   const set = (k) => (e) => setS({ ...s, [k]: e.target.value });
 
   const save = async () => {
     setBusy(true); setErrors({});
     try {
-      const { sender_name, privacy_text, atelier_indirizzi, atelier_telefono, atelier_email, atelier_orari } = s;
-      setS((await api.put("/settings", { sender_name, privacy_text, atelier_indirizzi, atelier_telefono, atelier_email, atelier_orari })).data);
+      const { sender_name, privacy_text, atelier_indirizzi, atelier_telefono, atelier_email, atelier_orari, colore_primario, colore_accento, reply_to } = s;
+      setS((await api.put("/settings", { sender_name, privacy_text, atelier_indirizzi, atelier_telefono, atelier_email, atelier_orari, colore_primario, colore_accento, reply_to })).data);
       resetBrandCache();
       toast.success("Impostazioni salvate");
     } catch (e) { setErrors(fieldErrors(e)); toast.error(errMsg(e)); } finally { setBusy(false); }
@@ -61,12 +69,21 @@ export default function Impostazioni() {
             <div className="bg-[#FAF8F5] border border-[#EBE3D7] h-32 grid place-items-center px-6">
               <img src={logo} alt="Logo" className="max-h-16 max-w-full w-auto object-contain" data-testid="settings-logo-preview" />
             </div>
-            <p className="text-xs text-[#8C8379] mt-3">{s.logo_personalizzato ? "Logo personalizzato in uso." : "In uso il logo ufficiale da ateliersignore.it."} Usato in email, pagina invito e versione stampabile.</p>
+            <p className="text-xs text-[#8C8379] mt-3">{s.logo_personalizzato ? "Logo personalizzato in uso." : (s.slug === "atelier-signore" ? "In uso il logo ufficiale da ateliersignore.it." : "Nessun logo caricato: in uso il logotipo testuale con il nome del cliente.")} Usato in email, pagina invito e versione stampabile.</p>
             <div className="flex gap-2 mt-4">
               <button className="btn-outline btn-sm" onClick={() => ref.current?.click()} data-testid="settings-logo-upload-button"><ImagePlus size={13} />Carica logo</button>
               {s.logo_personalizzato && <button className="btn-ghost btn-sm" onClick={reset} data-testid="settings-logo-reset-button"><RotateCcw size={13} />Ufficiale</button>}
             </div>
             <input ref={ref} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={upload} data-testid="settings-logo-input" />
+          </div>
+          <div className="card-lux p-6" data-testid="settings-digest">
+            <p className="eyebrow mb-4">Riepilogo follow-up (ore 08:00)</p>
+            {digest && <>
+              <label className="flex items-center gap-3 text-sm mb-4"><Switch checked={digest.digest_attivo} onCheckedChange={(v) => saveDigest({ ...digest, digest_attivo: v })} data-testid="settings-digest-toggle" />Ricevi il riepilogo giornaliero</label>
+              <Field label="Email di ricezione"><input value={digest.digest_email} onChange={(e) => setDigest({ ...digest, digest_email: e.target.value })} onBlur={() => saveDigest(digest)} className="input-lux" data-testid="settings-digest-email-input" /></Field>
+            </>}
+            <p className="text-xs text-[#8C8379] mt-3 leading-relaxed">Ogni mattina alle 08:00 (ora italiana) ogni amministratore attivo riceve i follow-up «da contattare» in scadenza oggi o scaduti. Nessuna email se non ce ne sono; al massimo una al giorno.</p>
+            <button className="btn-outline btn-sm mt-4" onClick={sendDigest} data-testid="settings-digest-send-button">Invia riepilogo ora</button>
           </div>
           <div className="card-lux p-6" data-testid="settings-tracking-capabilities">
             <p className="eyebrow mb-4">Tracciamento email</p>

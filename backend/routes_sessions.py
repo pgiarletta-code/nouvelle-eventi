@@ -10,7 +10,7 @@ from core import ROME, db, now_iso, oid, require_admin
 from models import Event, SessionIn
 from reminders import daily_reminder_job, send_reminders_for_event
 from settings_service import get_settings
-from templates import DEFAULT_TESTI, PLACEHOLDERS, TESTI_KEYS, build_email, landing_text, session_label, whatsapp_text
+from templates import PLACEHOLDERS, default_testi, TESTI_KEYS, build_email, landing_text, session_label, whatsapp_text
 
 router = APIRouter(tags=["sessioni e inviti avanzati"], dependencies=[Depends(require_admin)])
 
@@ -105,12 +105,13 @@ class TestiIn(BaseModel):
     email_corpo: str = ""
     email_condizioni: str = ""
     landing: str = ""
+    whatsapp_promemoria: str = ""
 
 
 @router.get("/events/{event_id}/testi")
 async def get_testi(event_id: str):
     ev = await _event(event_id)
-    return {"testi": {k: ev.testi.get(k, "") for k in TESTI_KEYS}, "predefiniti": DEFAULT_TESTI, "segnaposto": [f"{{{p}}}" for p in PLACEHOLDERS]}
+    return {"testi": {k: ev.testi.get(k, "") for k in TESTI_KEYS}, "predefiniti": default_testi(), "segnaposto": [f"{{{p}}}" for p in PLACEHOLDERS]}
 
 
 @router.put("/events/{event_id}/testi")

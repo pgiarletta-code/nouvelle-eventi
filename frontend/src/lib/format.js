@@ -62,6 +62,7 @@ export const INVITO_STATI = {
 export const CANALI = { email: "Email", whatsapp: "WhatsApp" };
 
 export const fmtPct = (v) => `${Number(v || 0).toLocaleString("it-IT", { maximumFractionDigits: 1 })}%`;
+export const fmtNum = (v) => Number(v || 0).toLocaleString("it-IT");
 
 export const ANOMALIE = { qr_illeggibile: "QR illeggibile", persona_diversa: "Persona diversa", comportamento: "Comportamento", altro: "Altro" };
 export const FU_TIPI = { chiamata: "Chiamata", appuntamento: "Appuntamento", preventivo: "Preventivo", vendita: "Vendita", altro: "Altro" };

@@ -1,0 +1,44 @@
+{
+  "summary": "Phase 4 (REQ-105..126, JRN-73..90) tested end-to-end. BACKEND: new suite /app/backend/tests/test_atelier_phase4.py has 22 tests and 21 pass (run with -n 0). It covers: confronto counters equal to each event's /report; 422 'Seleziona almeno due eventi'; date range; xlsx numbers match the API; operator 403. Digest: inviati=1, then gia_inviati=1, disattivati when the toggle is off, 'Nessun follow-up in scadenza' when the follow-up is fatto, plus email validation. data_scadenza create/patch with the scaduto flag. Public registration: info + no X-Frame-Options/CSP frame-ancestors; UTM saved (fonte meta, campagna_meta sposa27, data_nozze, origine modulo_pubblico, utm, invii entry); privacy 422 with the exact text; session required; duplicate 409 'Sei già iscritto a questo evento' + reinvia; Noemi matched to her existing contact with no duplicate; TRK/OPD 409 'Iscrizioni chiuse'; TEST event max 1 gives 409 with the waitlist hint, then lista_attesa gives in_attesa, iscritti_modulo=2, and disabling closes it; operator 403 on the toggle; rate limit: 10 attempts then 429 'Troppi tentativi, riprova più tardi'. WhatsApp: VALE2026 row with wa.me/393331234507, text has event/session/link, mark sets promemoria_whatsapp_at, custom {nome} text works, operator 403. The only failure: GET /api/confronto?da=notadate returns 500. Regression of phases 1-3: 59 passed, 1 skipped, 1 failed (TestReminders): the managed Resend returned 429 rate_limited, which is environmental and the same as iteration 3. FRONTEND (Playwright 1920 + 390): Confronto nav, the one-event error, a 2-event table with Italian % (66,7%), canale/sede breakdowns, xlsx download (confronto-eventi.xlsx), a typed date range including OPD, and the Italian calendar (lun first, 'Novembre 2026') all work. Digest buttons in Impostazioni and Follow-up show '1 riepiloghi inviati' then '1 già inviati oggi'. The Follow-up list shows an editable scadenza and the 'Oggi' label. The follow-up dialog from contact Eventi saves data (calendar) and scadenza (typed). Contact form saves 3 dates (typed, calendar, ISO fill). Event form typed date+time saved. Invite wizard nozze-entro filter works. Public form: 14062027 becomes 14/06/2027; privacy error; redirect to /invito with QR; duplicate + resend messages; TRK closed; embedding in an iframe works. Registration tab: toggle, link, snippet, both copy buttons (clipboard checked) and open link. WhatsApp tab: the button opens api.whatsapp.com with prefilled text and the row shows 'Promemoria WhatsApp inviato · 18/11/2026 19:44'. Edited Testi whatsapp_promemoria text is used. No native date inputs exist in the source. At 390px with the picker open there is no horizontal overflow (iscrizione, confronto, landing). Regression UI: SFI report 8/3/2/2/1, live screen, landing QR, operator redirected to /check-in and cannot reach /confronto.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/confronto?da=<invalid> (and /export.xlsx)", "issue": "500 Internal Server Error: datetime.fromisoformat(da) ValueError is not caught in build_comparison (routes_reports.py:327-329). It should return 422 'Data non valida'."},
+      {"endpoint": "POST /api/public/iscrizione/{codice}", "issue": "The invitation email is sent synchronously inside the request (await _send_invite). When Resend returns 429, the emailer retry/backoff (1.5s+3s) delays the response. Measured redirect: 5.0s under provider rate limiting vs 0.5s normally, which breaks the ≤4s requirement in JRN-81. Use BackgroundTasks/asyncio.create_task for the send (and for /reinvia)."},
+      {"endpoint": "POST /api/public/iscrizione/* rate limit", "issue": "The IP is taken from the client-controlled first hop of X-Forwarded-For, so sending a different X-Forwarded-For header on each request bypasses the 10/10min limit (verified: the tests used distinct headers and were never throttled). This matches the spec wording but is spoofable; consider the last trusted hop / X-Real-IP set by the ingress."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "DateField (all date fields, e.g. session-data-input which is pre-filled with the event date)", "issue": "Clicking into a field that already holds a full date and typing digits inserts them at the caret. mask() then keeps only the first 8 digits, so the date is silently corrupted yet valid: pre-filled 20/05/2027 + typed '20052027' became 20/05/2022 and was POSTed as data 2022-05-20, giving 'La sessione deve rientrare nelle date dell'evento'. Fix: select all on focus when the text is complete, or replace instead of insert when 8 digits are already present.", "selector": "[data-testid=session-data-input]", "priority": "MEDIUM"},
+      {"component": "DateTimeField", "issue": "Race: if the time is typed right after the date is completed (before the parent re-renders), commitTime sees the old empty `date`, does not call onChange, and the [time] effect then resets the text to the 18:00 default. Seen once under automation (data_fine saved 18:00 instead of 21:00); not reproducible at human speed. Separately, a partly edited date/time keeps the previous value in state while the input shows the invalid text.", "selector": "[data-testid=event-data_fine-time]", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Admin top nav (1920px)", "issues": ["Adding 'Confronto' crowds the header: 'CHECK-IN' is clipped to 'CH / IN' and 'FOLLOW-UP' wraps onto 2 lines. Reduce letter-spacing/gap or widen the nav container."]},
+      {"screen": "Follow-up list", "issues": ["The 'Da contattare' status badge wraps onto 2 lines with a broken border in the Stato column (add whitespace-nowrap)."]},
+      {"screen": "Contact detail > Eventi table", "issues": ["After clicking + Follow-up the horizontally scrollable table stays scrolled, so the event-name column is cut off on the left. The follow-up card shows type+date but not the data_scadenza."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_atelier_phase4.py", "/app/test_reports/pytest/phase4.xml", "/app/test_reports/pytest/regression_p4.xml"],
+  "action_items": [
+    "Catch ValueError for da/a in build_comparison and return 422 (no 500).",
+    "Send the public-registration (and reinvia) email in the background so the redirect stays under 4s even when Resend retries.",
+    "Fix DateField typing into an already-filled field (select-all on focus or don't silently truncate).",
+    "Fix the admin nav overflow (CHECK-IN clipped, FOLLOW-UP wrapping) and the 'Da contattare' badge wrapping.",
+    "Optional: harden the rate-limit IP source against a spoofed X-Forwarded-For; show the scadenza on the contact follow-up card."
+  ],
+  "critical_code_review_comments": [
+    "routes_reports.build_comparison: datetime.fromisoformat without try/except gives a 500; ids with an invalid ObjectId give a 404 'Elemento non trovato' (acceptable but could be a 422).",
+    "routes_registration.register: the email send is awaited in the request path, so latency is tied to provider retries.",
+    "routes_registration._contact: dedupe by email OR phone. A different person reusing someone's phone is attached to the other contact, and their name/email are never stored. Acceptable per spec but worth a note.",
+    "DateField.mask: slice(0,8) after an insert at the caret silently drops trailing digits.",
+    "FollowUp.jsx setScadenza fires a PATCH on every complete parse; clearing the field PATCHes null immediately (OK, but there is no debounce)."
+  ],
+  "updated_files": ["/app/backend/tests/test_atelier_phase4.py"],
+  "success_rate": {"backend": "95% (21/22 phase4; regression 59/60 + 1 skipped, failure environmental Resend 429)", "frontend": "93% (all journeys pass; 1 medium DateField bug, cosmetic nav issues)"},
+  "seed_data_creation": "None persisted. The TEST_ events/contacts/invitations/follow-ups created were deleted by id. Seeded VALE2026 promemoria_whatsapp_at/invii, OPD testi, admin digest settings and the Martina follow-up stato were restored. digest_log and rate_limits were emptied at the end.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run pytest /app/backend/tests/test_atelier_phase4.py -n 0. It uses per-run X-Forwarded-For values to avoid the registration rate limit and clears db.rate_limits and db.digest_log itself. test_bad_date_range will pass once confronto validates dates. Event ids: SFI 6afdf073d9bccd226248631d, TRK 6afdf074d9bccd2262486325, OPD 6afdf075d9bccd2262486329. The Resend managed key rate-limits under bursts, which explains the TestReminders failures and slow registration responses. Retest after fixes: DateField typing into a pre-filled field (session form), admin nav at 1920, confronto bad date 422, registration latency."
+}

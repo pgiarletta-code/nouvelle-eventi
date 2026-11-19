@@ -1,0 +1,46 @@
+{
+  "phase": 4,
+  "passed": 11,
+  "failed": 1,
+  "retest_needed": true,
+  "bugs": [
+    {
+      "severity": "medium",
+      "title": "Event form (/eventi/nuovo) scrolls sideways at 390px",
+      "criterion": "Date picker (JRN-78,79)",
+      "evidence": "Check p4-datepicker-contact at 390x800: document.scrollWidth=429 vs innerWidth=390, so the page is 39px too wide. In the 'Data e ora inizio/fine' row the HH:mm time input is cut off at the right edge, and so are the Sede/Max partecipanti inputs. The calendar popover itself fits on screen. The nav links (nav-utenti/impostazioni/checkin) also extend past the right edge (right=426..652). The rest of the flow works: no input[type=date] on the page, the calendar starts on Monday ('LUN') in Italian, and typing 14062027 shows 14/06/2027 and POST /api/contacts saves data_nozze=2027-06-14. This is a frontend layout problem, not a backend one."
+    }
+  ],
+  "action_items": [
+    {
+      "type": "test_error",
+      "item": "e1_tests/test_tscheck_p3_live_report.py::test_seed_report uses the event id of SFI from before the DB reset, so it fails with KeyError 'counters'. The new SFI id is 6afdf44d8e730ba33c8339de. Browser check p3-seed-report-ingress also has an old id (6afde917...). This is stale test data, not an app bug. The Phase 3 seed report was checked directly through the API before any Phase 4 changes: invitati 8, confermati 3, entrati 2, mancata 2, fuori lista 1, annullati 1, 33.3%."
+    },
+    {
+      "type": "note",
+      "item": "Resend/integration returned 429 'email rate limit exceeded' to every digest attempt for about 3 minutes after a burst of registration emails. After waiting, the digest sent successfully. This is the provider rate limit listed in spec_deviations, not an app bug. The digest test retries 4 times."
+    },
+    {
+      "type": "note",
+      "item": "Not tested: digest for a user with the digest disabled, or with nothing due, sends no email. Testing it would mean changing the seeded admin's digest settings or creating a new admin account, so it was skipped."
+    },
+    {
+      "type": "note",
+      "item": "Public registration reads fonte/campagna from the URL on the frontend and sends them in the POST body. Query parameters sent straight to the API are ignored. Phase 4 test residue: tscheck-* events with codes SFI-2027-02 and up, plus tscheck registrations on SFI-2027-01 and the WhatsApp reminder for VALE2026, which is marked as sent as the criterion requires."
+    }
+  ],
+  "checks": [
+    {"criterion": "Event comparison (JRN-73,74,75)", "name": "test_tscheck_p4_confronto.py", "lane": "backend", "status": "passed", "evidence": "GET /api/confronto?ids=SFI,TRK 200: counters equal each event's /report, and canale/sede breakdowns are present; export.xlsx 200 PK; ids=SFI only -> 422 'Seleziona almeno due eventi'"},
+    {"criterion": "Event comparison (JRN-73,74,75)", "name": "p4-confronto-compare", "lane": "browser", "status": "passed", "evidence": "Selecting 1 event shows the 'Seleziona almeno due eventi' error; TRK+OPD table cells match the API (rate shown with a comma); canale/sede breakdowns visible; .xlsx download works"},
+    {"criterion": "Follow-up digest (JRN-76,77)", "name": "test_tscheck_p4_digest.py", "lane": "backend", "status": "flaky", "evidence": "First run: provider 429 'email rate limit exceeded'. On rerun: POST /api/followups/digest/invia inviati=1 (follow_up=1, Martina Russo); second call inviati=0 gia_inviati=1; PATCH /api/followups/{id} data_scadenza 2030-02-03 200"},
+    {"criterion": "Follow-up digest (JRN-76,77)", "name": "p4-digest-settings-send", "lane": "browser", "status": "flaky", "evidence": "Settings: toggle on, email delivered+admin@resend.dev. First run got provider 429. On rerun, 'Invia riepilogo ora' -> '1 già inviati oggi: nessun nuovo invio' (idempotent)"},
+    {"criterion": "Date picker (JRN-78,79)", "name": "p4-datepicker-contact", "lane": "browser", "status": "failed", "evidence": "No native date inputs; calendar starts on Monday (LUN); typed date saved as 2027-06-14; BUT /eventi/nuovo is 39px too wide at 390px"},
+    {"criterion": "Public registration happy path (JRN-80,81,84)", "name": "test_tscheck_p4_iscrizione.py", "lane": "backend", "status": "passed", "evidence": "POST /api/public/iscrizione/{codice} 200 stato=confermato; QR png 200; existing email linked to the existing contact (still only 1 contact); new lead stores fonte meta + campagna sposa27"},
+    {"criterion": "Public registration happy path (JRN-80,81,84)", "name": "p4-public-registration-happy", "lane": "browser", "status": "passed", "evidence": "Run through the preview ingress URL. Toggle checked, link and iframe snippet shown; submit on ?fonte=meta&campagna=sposa27 -> /invito/<token> with QR; lead contact (only 1) includes meta/sposa27; form loads inside an iframe"},
+    {"criterion": "Public registration errors (JRN-82,83,85,86,87)", "name": "test_tscheck_p4_iscrizione_errori.py", "lane": "backend", "status": "passed", "evidence": "No privacy -> 4xx 'Devi accettare l'informativa privacy'; same email -> 'Sei già iscritto a questo evento'; reinvia 200; full -> 409 waitlist:true, then lista_attesa=true -> in_attesa; TRK/OPD aperta=false 'Iscrizioni chiuse'; 11th POST -> 429 'Troppi tentativi, riprova più tardi'"},
+    {"criterion": "Public registration errors (JRN-82,83,85,86,87)", "name": "p4-public-registration-errors", "lane": "browser", "status": "passed", "evidence": "Privacy error shown; second submit shows 'Sei già iscritto a questo evento' and the resend message; TRK and OPD pages show 'Iscrizioni chiuse'"},
+    {"criterion": "WhatsApp reminder (JRN-88,89,90)", "name": "test_tscheck_p4_whatsapp.py", "lane": "backend", "status": "passed", "evidence": "VALE2026 wa_link wa.me/393331234507 includes event, 19/11/2026, Pomeriggio, /invito/; POST mark -> promemoria_whatsapp_at set; edited text 'Ciao {nome}' is filled in with the contact name"},
+    {"criterion": "WhatsApp reminder (JRN-88,89,90)", "name": "p4-whatsapp-reminder", "lane": "browser", "status": "passed", "evidence": "VALE2026 row Valentina Marino; WhatsApp popup with phone 393331234507 and the prefilled text (event/session/link); row shows 'Promemoria WhatsApp inviato · <time>'"},
+    {"criterion": "Regression smoke", "name": "p4-regression-checkin-report", "lane": "browser", "status": "passed", "evidence": "Check-in: 'Accesso autorizzato', a repeat scan shows the 'già' banner, an invalid code shows a result; tscheck event report shows Invitati 1 / Confermati 1 / Entrati 1 / 100%. The rest of the backend suite (50 tests) passed apart from the stale p3 seed test"}
+  ]
+}

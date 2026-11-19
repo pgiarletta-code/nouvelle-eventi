@@ -83,3 +83,11 @@ body {
 
 #qr-reader video { object-fit: cover; width: 100% !important; }
 #qr-reader { border: none !important; }
+
+:root { --brand-primary: #1A1816; --brand-accent: #B89758; }
+.btn-primary, .bg-\[\#1A1816\] { background-color: var(--brand-primary) !important; }
+.btn-primary:hover { filter: brightness(1.25); }
+.btn-gold, .bg-\[\#B89758\] { background-color: var(--brand-accent) !important; }
+.text-\[\#B89758\] { color: var(--brand-accent) !important; }
+.border-\[\#B89758\] { border-color: var(--brand-accent) !important; }
+.hover\:border-\[\#1A1816\]:hover, .border-\[\#1A1816\] { border-color: var(--brand-primary) !important; }

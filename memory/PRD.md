@@ -1,3 +1,18 @@
+# Phase 4 – Extra (REQ-105…REQ-126) — 18/11/2026
+
+## Implemented
+- Confronto eventi (/confronto): selection or date range, counters via the same build_report as the Report tab, breakdowns by canale/sede, xlsx export; <2 events → "Seleziona almeno due eventi"
+- Follow-up digest: 08:00 Europe/Rome APScheduler job + "Invia riepilogo ora"; idempotent per admin/day (digest_log); per-admin toggle + receiving email in Impostazioni; data_scadenza on follow-ups (form + inline edit, Scaduto/Oggi labels)
+- DateField: single atelier-styled Italian picker (typing dd/mm/yyyy with mask, ISO accepted, react-day-picker it locale, lun first); replaced every native date/datetime input
+- Public registration /iscrizione/:codice: per-event toggle, copyable link + iframe snippet, UTM fonte/campagna, required privacy, dedupe by email/phone, capacity/waitlist, closed states, IP rate limit 10/10min (ingress IP, not spoofable), invitation email sent in background, resend-link flow, embeddable (no X-Frame-Options)
+- Promemoria WhatsApp tab: confirmed guests with phone and no email (or failed email reminder), wa.me with editable "whatsapp_promemoria" text, mark sent with timestamp
+- Seed v4: SFI registration enabled, follow-up due today (Martina), admin digest email delivered+admin@resend.dev; VALE2026 = confirmed guest without email
+- Tests: backend/tests/test_atelier_phase4.py (21 pass, 1 skip) + phases 1-3
+
+## Backlog
+- Phase 5: Studio Nouvelle CRM API + nouvellewhatsapp integration
+
+
 # Phase 3 – Accessi avanzati e report (REQ-79…REQ-104) — 18/11/2026
 
 ## Implemented
@@ -64,3 +79,22 @@ Admin (staff atelier), Operatore ingresso (check-in only), Invitato (public land
 - P2: Phase 3 – advanced access control, reports (F-17, F-18).
 - P2: Phase 4 – Studio Nouvelle CRM API, nouvellewhatsapp API channel, other email providers (F-19…F-21).
 - Tech: aggregate counters (N+1), distributed lock for capacity if multi-worker, configurable PUBLIC_APP_URL per environment on deploy.
+
+## Phase 5 – Multi-tenant "Nouvelle Eventi" (2026-11-18) – REQ-127…REQ-153
+- Central isolation: `tenancy.py` TenantDB wrapper injects tenant_id into every query/insert of tenant-owned collections (contacts, events, invitations, checkin_logs, clusters, followups, anomalies, settings, digest_log) from a contextvar set by auth (JWT `tid`) or public resolver (slug path/header `X-Tenant-Slug`, custom_host Host, token owner, default atelier-signore). Foreign ids → 404.
+- Per-tenant unique indexes (tenant_id+codice, tenant_id+alt_code, tenant_id+cluster nome, contact dedupe per tenant); legacy global indexes dropped at startup.
+- Idempotent migration `migrate_tenancy.py` at every startup: creates Atelier Signore tenant, assigns legacy docs, creates memberships from legacy user roles, logs before/after/orphans in meta (type migration_v5) → zero_loss true (155 contatti, 64 eventi, 145 inviti, 30 check-in log… all assigned).
+- Memberships (role + fuori-lista + digest prefs per tenant), login → area / Scegli il cliente / Piattaforma, tenant switcher, super-admin Piattaforma (CRUD, logo, colors, reply-to, privacy, contacts, custom host, suspend/reactivate, members, counters, Entra impersonation + banner + audit log).
+- Per-tenant theming (CSS vars + logo/wordmark) on admin, landing, iscrizione, live, stampa, emails (colors + reply-to); tenant-neutral default texts/privacy/ICS.
+- Public URLs /<slug>/invito|iscrizione|privacy|disiscrizione, tenant-prefixed tracking /api/t/<slug>/…; legacy links redirect; suspended/unknown → "Pagina non disponibile".
+- Scheduled jobs (promemoria, digest, scadenza offerte) run per active tenant.
+- Preview-only seed: Atelier Demo + multi-tenant user (guarded by preview PUBLIC_APP_URL + meta seed_v5).
+- Tests: tests/test_atelier_phase5.py + test_atelier_phase5_fixes.py pass (44/44).
+### Backlog
+- P1: tenant archive/delete; per-tenant sender domain; CRM/WhatsApp integration (Phase 5 overview).
+
+### Phase 5 polish (2026-11-19)
+- Default privacy text for non-default tenants is built from the tenant's own name/address/email (`tenant_privacy`); stale stored texts referencing Atelier Signore are dropped at startup (`fix_tenant_defaults`). WhatsApp texts, ICS and email footer are tenant-neutral.
+- "Archivia cliente" / "Ripristina" in Piattaforma (stato `archiviato`, hidden from list/totals unless "Mostra archiviati"; blocks login/public pages; Atelier Signore cannot be archived). tscheck-* test tenants archived on preview.
+- Platform branding: Nouvelle Eventi logo assets in frontend/public/platform (trimmed logo, horizontal, wordmark, square icons 32/64/192/512, favicon.ico). Used on login, Scegli il cliente, Piattaforma header, Pagina non disponibile; tab title "Nouvelle Eventi"; "Powered by Nouvelle Eventi" on tenant public pages and emails. Platform colours navy #1B2A5E + teal #12B886.
+- 2026-11-19: Platform logo assets regenerated with TRUE transparent background (rembg isnet + hole-fill for the calendar, colour-to-alpha with white decontamination for the lettering; no white halo). Added white-text variants (`*-white.png`) used on the navy login panel. Piattaforma header has "Scarica logo PNG" dropdown. Source + rebuild script in /app/scripts/brand/.

@@ -1,5 +1,6 @@
 import io
 from collections import defaultdict
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -8,10 +9,12 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from pydantic import BaseModel
 
-from core import EVENT_STATI, FONTI, db, fmt_rome, now_iso, oid, require_admin
+from channels import CHANNELS
+from core import EVENT_STATI, FONTI, ROME, db, fmt_rome, now_iso, oid, require_admin
 from models import FollowUp
 from routes_checkin import ANOMALIE, checkin_stats, legacy_accessi
 from routes_followups import TIPI
+from templates import session_label, session_of
 
 router = APIRouter(prefix="/events", tags=["report"], dependencies=[Depends(require_admin)])
 CANALI = {"email": "Email", "whatsapp": "WhatsApp"}
@@ -249,3 +252,122 @@ async def export_xlsx(event_id: str, sheet: Optional[str] = None):
     filename = f"{ev['codice']}-report.xlsx"
     return StreamingResponse(io.BytesIO(data), media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                              headers={"Content-Disposition": f'attachment; filename="{filename}"'})
+
+
+class IscrizioneIn(BaseModel):
+    attiva: bool
+
+
+@router.put("/{event_id}/iscrizione")
+async def set_registration(event_id: str, body: IscrizioneIn):
+    doc = await db.events.find_one_and_update({"_id": oid(event_id)}, {"$set": {"iscrizione_pubblica": body.attiva}}, return_document=True)
+    if not doc:
+        raise HTTPException(status_code=404, detail="Evento non trovato")
+    count = await db.invitations.count_documents({"event_id": event_id, "origine": "modulo_pubblico"})
+    return {"iscrizione_pubblica": body.attiva, "codice": doc["codice"], "iscritti_modulo": count}
+
+
+@router.get("/{event_id}/iscrizione")
+async def get_registration(event_id: str):
+    doc = await db.events.find_one({"_id": oid(event_id)}, {"codice": 1, "iscrizione_pubblica": 1})
+    if not doc:
+        raise HTTPException(status_code=404, detail="Evento non trovato")
+    count = await db.invitations.count_documents({"event_id": event_id, "origine": "modulo_pubblico"})
+    return {"iscrizione_pubblica": bool(doc.get("iscrizione_pubblica")), "codice": doc["codice"], "iscritti_modulo": count}
+
+
+def _needs_wa_reminder(inv: dict, c: dict) -> bool:
+    if not c.get("telefono_norm"):
+        return False
+    if not c.get("email"):
+        return True
+    mails = [x for x in inv.get("invii") or [] if x.get("tipo") == "promemoria" and x.get("canale") == "email"]
+    return bool(mails) and mails[-1].get("esito") == "errore" and not inv.get("promemoria_inviato_at")
+
+
+@router.get("/{event_id}/promemoria-whatsapp")
+async def whatsapp_reminders(event_id: str):
+    ev, invs, contacts = await load_event_data(event_id)
+    out = []
+    for inv in invs:
+        c = contacts.get(inv["contact_id"], {})
+        if inv["stato"] != "confermato" or not _needs_wa_reminder(inv, c):
+            continue
+        s = session_of(ev, inv)
+        out.append({"id": str(inv["_id"]), "nome": c.get("nome", ""), "cognome": c.get("cognome", ""), "telefono": c.get("telefono"),
+                    "contact_id": inv["contact_id"], "alt_code": inv["alt_code"], "sessione": session_label(s) or None,
+                    "motivo": "Email mancante" if not c.get("email") else "Promemoria email non riuscito",
+                    "wa_link": CHANNELS["whatsapp"].link(c, ev, inv, "whatsapp_promemoria"), "promemoria_whatsapp_at": inv.get("promemoria_whatsapp_at")})
+    return out
+
+
+@router.post("/{event_id}/promemoria-whatsapp/{invitation_id}")
+async def mark_whatsapp_reminder(event_id: str, invitation_id: str):
+    now = now_iso()
+    entry = {"canale": "whatsapp", "tipo": "promemoria", "at": now, "esito": "inviato", "motivo": None, "message_id": None}
+    doc = await db.invitations.find_one_and_update({"_id": oid(invitation_id), "event_id": event_id},
+                                                   {"$set": {"promemoria_whatsapp_at": now}, "$push": {"invii": entry}}, return_document=True)
+    if not doc:
+        raise HTTPException(status_code=404, detail="Invito non trovato")
+    return {"promemoria_whatsapp_at": now, "message": "Promemoria WhatsApp segnato come inviato"}
+
+
+confronto_router = APIRouter(prefix="/confronto", tags=["report"], dependencies=[Depends(require_admin)])
+CONFRONTO_COLS = [("invitati", "Invitati"), ("confermati", "Confermati"), ("entrati", "Entrati"),
+                  ("mancata_partecipazione", "Mancata partecipazione"), ("tasso_partecipazione", "Tasso partecipazione (%)")]
+
+
+async def build_comparison(ids: str, da: str, a: str) -> dict:
+    query: dict = {}
+    if ids:
+        query["_id"] = {"$in": [oid(i) for i in ids.split(",") if i.strip()]}
+    rng = {}
+    try:
+        if da:
+            rng["$gte"] = datetime.fromisoformat(da).replace(tzinfo=ROME).astimezone(timezone.utc).isoformat()
+        if a:
+            rng["$lt"] = (datetime.fromisoformat(a).replace(tzinfo=ROME) + timedelta(days=1)).astimezone(timezone.utc).isoformat()
+    except ValueError:
+        raise HTTPException(status_code=422, detail="Data non valida")
+    if not ids and rng:
+        query["data_inizio"] = rng
+    events = await db.events.find(query).sort("data_inizio", 1).to_list(50) if query else []
+    if len(events) < 2:
+        raise HTTPException(status_code=422, detail="Seleziona almeno due eventi")
+    out = []
+    for ev in events:
+        _, invs, contacts = await load_event_data(str(ev["_id"]))
+        rep = build_report(ev, invs, contacts)
+        out.append({"id": str(ev["_id"]), "nome": ev["nome"], "codice": ev["codice"], "data_inizio": ev.get("data_inizio"), "sede": ev.get("sede", ""),
+                    "stato_label": EVENT_STATI.get(ev["stato"]), "counters": rep["counters"],
+                    "breakdown": {"canale": rep["breakdown"]["canale"], "sede": rep["breakdown"]["sede"]}})
+    keys = {d: sorted({r["chiave"] for e in out for r in e["breakdown"][d]}) for d in ("canale", "sede")}
+    return {"eventi": out, "colonne": dict(CONFRONTO_COLS), "chiavi": keys}
+
+
+@confronto_router.get("")
+async def compare(ids: str = "", da: str = "", a: str = ""):
+    return await build_comparison(ids, da, a)
+
+
+@confronto_router.get("/export.xlsx")
+async def compare_xlsx(ids: str = "", da: str = "", a: str = ""):
+    data = await build_comparison(ids, da, a)
+    wb = Workbook()
+    evs = data["eventi"]
+    head = ["Voce"] + [f"{e['nome']} ({fmt_rome(e['data_inizio'], with_time=False)})" for e in evs]
+    rows = [[label] + [e["counters"][k] for e in evs] for k, label in CONFRONTO_COLS]
+    for dim, label in (("canale", "Canale"), ("sede", "Sede")):
+        for key in data["chiavi"][dim]:
+            for metric, mlabel in (("invitati", "invitati"), ("entrati", "entrati"), ("mancata_partecipazione", "mancata part."), ("tasso_partecipazione", "part. %")):
+                vals = [next((r[metric] for r in e["breakdown"][dim] if r["chiave"] == key), 0) for e in evs]
+                rows.append([f"{label} {key} · {mlabel}"] + vals)
+    ws = _sheet(wb, "Confronto", head, rows, first=True)
+    for row in ws.iter_rows(min_row=2):
+        for cell in row:
+            if isinstance(cell.value, float):
+                cell.number_format = "0.0"
+    buf = io.BytesIO()
+    wb.save(buf)
+    return StreamingResponse(io.BytesIO(buf.getvalue()), media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                             headers={"Content-Disposition": 'attachment; filename="confronto-eventi.xlsx"'})

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { CalendarPlus, ChevronDown, Download, LifeBuoy, UserRoundPen } from "lucide-react";
 import { assetUrl } from "@/lib/api";
 import { fmtDateTime } from "@/lib/format";
+import DateField from "@/components/DateField";
 
 export const Pass = ({ data }) => {
   const download = async () => {
@@ -45,7 +46,7 @@ export const CalendarLinks = ({ data, token }) => {
   const end = s?.fine || ev.data_fine || new Date(new Date(start).getTime() + 7200000).toISOString();
   const g = new URL("https://calendar.google.com/calendar/render");
   g.search = new URLSearchParams({ action: "TEMPLATE", text: ev.nome, dates: `${gDate(start)}/${gDate(end)}`, ctz: "Europe/Rome",
-    details: `${s ? `Sessione: ${data.sessione}\n` : ""}Invito personale: ${window.location.origin}/invito/${token}`, location: [ev.sede, ev.indirizzo].filter(Boolean).join(", ") }).toString();
+    details: `${s ? `Sessione: ${data.sessione}\n` : ""}Invito personale: ${window.location.href.split("?")[0]}`, location: [ev.sede, ev.indirizzo].filter(Boolean).join(", ") }).toString();
   return (
     <Fold icon={CalendarPlus} title="Aggiungi al calendario" testId="landing-calendar">
       <div className="grid grid-cols-2 gap-3">
@@ -91,7 +92,8 @@ export const DatiForm = ({ data, post }) => {
       <div className="space-y-3">
         {inp("telefono", "Telefono", "tel")}
         {inp("email", "Email", "email")}
-        {inp("data_nozze", "Data delle nozze", "date")}
+        <label className="block"><span className="eyebrow block mb-1.5">Data delle nozze</span>
+          <DateField value={f.data_nozze || ""} onChange={(v) => setF({ ...f, data_nozze: v })} testId="landing-dati-data_nozze" /></label>
         <button onClick={save} className="btn-primary w-full" data-testid="landing-dati-submit">Salva dati</button>
         {state && <p className="text-xs text-[#57514A]" data-testid="landing-dati-result">{state}</p>}
       </div>

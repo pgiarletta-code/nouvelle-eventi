@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { Plus, Trash2 } from "lucide-react";
 import { api, errMsg, fieldErrors } from "@/lib/api";
 import { Empty, Field } from "@/components/ui-atelier";
+import DateField from "@/components/DateField";
 
 const EMPTY = { nome: "", data: "", ora_inizio: "", ora_fine: "", capienza: "" };
 
@@ -47,7 +48,7 @@ export default function SessionsPanel({ eventId, eventStart, onChange }) {
       <form onSubmit={add} noValidate className="card-lux p-6 sm:p-8 grid sm:grid-cols-5 gap-4 items-start" data-testid="session-form">
         <div className="sm:col-span-5 font-display text-xl">Nuova sessione</div>
         <Field label="Nome" error={errors.nome}>{inp("nome", { placeholder: "Prima uscita" })}</Field>
-        <Field label="Data" error={errors.data}>{inp("data", { type: "date" })}</Field>
+        <Field label="Data" error={errors.data}><DateField value={f.data} onChange={(v) => setF({ ...f, data: v })} error={errors.data} testId="session-data-input" /></Field>
         <Field label="Ora inizio" error={errors.ora_inizio}>{inp("ora_inizio", { placeholder: "HH:mm", maxLength: 5 })}</Field>
         <Field label="Ora fine" error={errors.ora_fine} testId="session-ora-fine-field">{inp("ora_fine", { placeholder: "HH:mm", maxLength: 5 })}</Field>
         <Field label="Capienza" error={errors.capienza}>{inp("capienza", { type: "number", min: 1 })}</Field>
