@@ -9,6 +9,8 @@ import { MembersDialog } from "@/components/platform/MembersDialog";
 import { AuditDialog } from "@/components/platform/AuditDialog";
 import { Switch } from "@/components/ui/switch";
 import { DemoRequests } from "@/components/platform/DemoRequests";
+import { Superadmins } from "@/components/platform/Superadmins";
+import { ChangePasswordButton } from "@/components/ChangePasswordDialog";
 import { applyTheme, PLATFORM_THEME } from "@/lib/brand";
 import { LogoDownloads, PlatformLogo } from "@/components/PlatformBrand";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -91,6 +93,7 @@ export default function Piattaforma() {
           </div>
           <LogoDownloads />
           <span className="hidden sm:block text-sm" data-testid="platform-user">{user?.name}</span>
+          <ChangePasswordButton className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.16em] text-[#1B2A5E] hover:text-[#12B886]" label={false} testId="platform-change-password-button" />
           <button className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.16em] text-[#1B2A5E] hover:text-[#12B886]" onClick={() => { logout(); navigate("/login"); }} data-testid="platform-logout">
             <LogOut size={14} />Esci
           </button>
@@ -100,16 +103,16 @@ export default function Piattaforma() {
         <div className="flex flex-wrap items-end gap-4 mb-10">
           <div className="mr-auto">
             <p className="eyebrow mb-3 !text-[#12B886]">Super-admin</p>
-            <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-normal text-[#1B2A5E]">{tab === "clienti" ? "Clienti" : "Richieste demo"}</h1>
+            <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-normal text-[#1B2A5E]">{tab === "clienti" ? "Clienti" : tab === "demo" ? "Richieste demo" : "Super-amministratori"}</h1>
           </div>
           {tab === "clienti" && <button className="btn-primary" onClick={() => setEdit({})} data-testid="tenant-create-button"><Plus size={14} />Nuovo cliente</button>}
         </div>
         <div className="flex gap-6 border-b border-[#E3E8F2] mb-10" data-testid="platform-tabs">
-          {[["clienti", "Clienti"], ["demo", "Richieste demo"]].map(([k, l]) => (
+          {[["clienti", "Clienti"], ["demo", "Richieste demo"], ["super", "Super-amministratori"]].map(([k, l]) => (
             <button key={k} onClick={() => setTab(k)} className={`pb-3 -mb-px text-sm font-semibold uppercase tracking-[0.14em] border-b-2 transition-colors ${tab === k ? "border-[#12B886] text-[#1B2A5E]" : "border-transparent text-[#6B7280] hover:text-[#1B2A5E]"}`} data-testid={`platform-tab-${k}`}>{l}</button>
           ))}
         </div>
-        {tab === "demo" ? <DemoRequests /> : tenants === null ? <p className="eyebrow">Caricamento…</p> : (
+        {tab === "demo" ? <DemoRequests /> : tab === "super" ? <Superadmins /> : tenants === null ? <p className="eyebrow">Caricamento…</p> : (
           <>
             <Totals tenants={tenants.filter((t) => t.stato !== "archiviato")} />
             <label className="flex items-center gap-3 mb-4 text-xs uppercase tracking-[0.16em] text-[#57514A] w-fit cursor-pointer">

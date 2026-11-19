@@ -107,3 +107,4 @@ Admin (staff atelier), Operatore ingresso (check-in only), Invitato (public land
 - Admin home moved to /eventi.
 - 2026-11-19: Demo notifications go to the platform setting "Email notifiche richieste demo" (db.platform_settings, editable in Piattaforma → Richieste demo; fallback env DEMO_NOTIFY_EMAIL, default pgiarletta@studionouvelle.it), no longer to super-admin account emails. Each request stores notifica {to, esito, message_id|motivo}. "Invia email di prova" button (POST /api/platform/settings/test-demo-notify).
 - 2026-11-19: Super-admin password is re-applied from SUPERADMIN_EMAIL/SUPERADMIN_PASSWORD at startup whenever the env secret changes (SHA-256 fingerprint in meta `superadmin_env`; never logged). Login email lookup trims spaces and is case-insensitive. Test: tests/test_superadmin_env.py.
+- 2026-11-19 (b): Added GET /api/health (build ver…459 chars truncated…sted. Tests: tests/test_password_reset.py, tests/test_superadmin_env.py.

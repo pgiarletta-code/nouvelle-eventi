@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+import subprocess
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -13,10 +15,11 @@ from fastapi import APIRouter, FastAPI  # noqa: E402
 from pymongo import ASCENDING, DESCENDING, IndexModel  # noqa: E402
 from starlette.middleware.cors import CORSMiddleware  # noqa: E402
 
-from core import client, for_each_tenant, raw_db, set_tenant  # noqa: E402
+from core import clean_env, client, for_each_tenant, raw_db, set_tenant  # noqa: E402
 from migrate_tenancy import fix_tenant_defaults, ensure_default_tenant, ensure_superadmin, migrate_to_tenancy  # noqa: E402
 from routes_platform import router as platform_router  # noqa: E402
 from routes_demo import router as demo_router  # noqa: E402
+from routes_password import router as password_router  # noqa: E402
 from seed_phase5 import seed_phase5  # noqa: E402
 from routes_auth import router as auth_router  # noqa: E402
 from routes_checkin import router as checkin_router  # noqa: E402
@@ -83,6 +86,7 @@ INDEXES: dict[str, list[IndexModel]] = {
     "memberships": [IndexModel([("user_id", ASCENDING), ("tenant_id", ASCENDING)], name="user_tenant", unique=True),
                     IndexModel([("tenant_id", ASCENDING)], name="tenant_id")],
     "audit_log": [IndexModel([("tenant_id", ASCENDING), ("at", DESCENDING)], name="tenant_at")],
+    "password_reset_tokens": [IndexModel([("token_hash", ASCENDING)], name="token_hash", unique=True), IndexModel([("expires_at", ASCENDING)], name="expires_at_ttl", expireAfterSeconds=0)],
     "demo_requests": [IndexModel([("created_at", DESCENDING)], name="created_at"), IndexModel([("stato", ASCENDING)], name="stato")],
 }
 LEGACY_INDEXES = {"events": ["codice"], "invitations": ["alt_code"], "clusters": ["nome"], "contacts": ["email", "telefono_norm"]}
@@ -114,7 +118,7 @@ async def root():
 
 
 for r in (auth_router, contacts_router, audience_router, events_router, sessions_router, invitations_router, public_router,
-          checkin_router, clusters_router, settings_router, tracking_router, users_router, reports_router, followups_router, confronto_router, registration_router, platform_router, demo_router):
+          checkin_router, clusters_router, settings_router, tracking_router, users_router, reports_router, followups_router, confronto_router, registration_router, platform_router, demo_router, password_router):
     api_router.include_router(r)
 app.include_router(api_router)
 
@@ -122,24 +126,69 @@ app.add_middleware(CORSMiddleware, allow_credentials=False, allow_origins=os.env
                    allow_methods=["*"], allow_headers=["*"])
 
 
-async def _startup_tasks():
-    tenant = await ensure_default_tenant()
-    await seed_users()
-    await migrate_to_tenancy()
-    await ensure_indexes()
-    await ensure_superadmin()
+STARTUP_STATUS: dict = {}
+
+
+async def _step(name, fn, *args):
+    """Run one startup step; a failure is logged and recorded but never blocks the following steps."""
     try:
-        await asyncio.to_thread(init_storage)
+        res = fn(*args)
+        if asyncio.iscoroutine(res):
+            res = await res
+        STARTUP_STATUS[name] = "ok"
+        return res
     except Exception as e:
-        logger.error(f"Storage init failed: {e}")
+        STARTUP_STATUS[name] = f"errore: {type(e).__name__}"
+        logger.exception("Startup step %s failed", name)
+
+
+async def _startup_tasks():
+    tenant = await _step("tenant_default", ensure_default_tenant)
+    await _step("superadmin", ensure_superadmin)
+    await _step("seed_users", seed_users)
+    await _step("migrazione", migrate_to_tenancy)
+    await _step("indici", ensure_indexes)
+    await _step("storage", asyncio.to_thread, init_storage)
     set_tenant(tenant)
-    await seed_demo()
-    await seed_phase3()
-    await seed_phase4()
+    await _step("seed_demo", seed_demo)
+    await _step("seed_phase3", seed_phase3)
+    await _step("seed_phase4", seed_phase4)
     set_tenant(None)
-    await migrate_to_tenancy()
-    await seed_phase5()
-    await fix_tenant_defaults()
+    await _step("migrazione_2", migrate_to_tenancy)
+    await _step("seed_phase5", seed_phase5)
+    await _step("fix_tenant_defaults", fix_tenant_defaults)
+    STARTUP_STATUS["completato_at"] = datetime.now(timezone.utc).isoformat()
+
+
+def _build_version() -> str:
+    try:
+        sha = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=str(Path(__file__).parent), capture_output=True, text=True, timeout=5).stdout.strip()
+        if sha:
+            return sha
+    except Exception:
+        pass
+    return datetime.fromtimestamp(Path(__file__).stat().st_mtime, timezone.utc).strftime("%Y%m%d%H%M%S")
+
+
+BUILD_VERSION = _build_version()
+
+
+def _mask(email: str) -> str:
+    if "@" not in email:
+        return ""
+    user, dom = email.split("@", 1)
+    return f"{user[:2]}***@{dom}"
+
+
+@app.get("/api/health", tags=["diagnostica"])
+async def health():
+    rec = await raw_db.meta.find_one({"_id": "superadmin_env"}) or {}
+    email, pwd = clean_env("SUPERADMIN_EMAIL").lower(), clean_env("SUPERADMIN_PASSWORD")
+    user = await raw_db.users.find_one({"email": email}) if email else None
+    return {"status": "ok", "version": BUILD_VERSION, "startup": STARTUP_STATUS,
+            "superadmin_env": {"env_present": bool(email and pwd), "email": _mask(email), "applied_at": rec.get("applied_at"),
+                               "applied_email": _mask(rec.get("email", "")), "user_exists": bool(user and user.get("is_superadmin")),
+                               "user_active": bool(user and user.get("attivo") is not False)}}
 
 
 @app.on_event("startup")

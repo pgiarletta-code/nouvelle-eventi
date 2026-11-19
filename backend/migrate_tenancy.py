@@ -1,8 +1,7 @@
 import hashlib
 import logging
-import os
 
-from core import PUBLIC_APP_URL, hash_password, now_iso, raw_db
+from core import PUBLIC_APP_URL, clean_env, hash_password, now_iso, raw_db
 from tenancy import DEFAULT_SLUG, TENANT_COLLECTIONS
 
 logger = logging.getLogger("migrazione")
@@ -49,7 +48,7 @@ async def migrate_to_tenancy() -> dict:
 
 
 async def ensure_superadmin():
-    email, pwd = os.environ.get("SUPERADMIN_EMAIL"), os.environ.get("SUPERADMIN_PASSWORD")
+    email, pwd = clean_env("SUPERADMIN_EMAIL"), clean_env("SUPERADMIN_PASSWORD")
     if not (email and pwd):
         logger.warning("SUPERADMIN_EMAIL/SUPERADMIN_PASSWORD non impostati: super-admin non creato")
         return

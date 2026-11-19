@@ -269,3 +269,12 @@ def client_ip(request: Request) -> str:
     if hops:
         return hops[0]
     return request.client.host if request.client else "sconosciuto"
+
+
+
+def clean_env(name: str) -> str:
+    """Env value with surrounding whitespace, newlines and quotes removed (secret panels sometimes add them)."""
+    v = (os.environ.get(name) or "").strip()
+    while len(v) >= 2 and v[0] == v[-1] and v[0] in "\"'":
+        v = v[1:-1].strip()
+    return v

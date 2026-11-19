@@ -4,6 +4,7 @@ import { LogOut, Menu, ScanLine } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { brandLogo, useBrand } from "@/lib/brand";
 import { ImpersonationBanner, TenantSwitcher } from "@/components/TenantSwitcher";
+import { ChangePasswordButton } from "@/components/ChangePasswordDialog";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 
 const links = [
@@ -53,6 +54,7 @@ export default function AdminLayout() {
             <div className="text-sm leading-none" data-testid="current-user-name">{user?.name}</div>
             <TenantSwitcher />
           </div>
+          <ChangePasswordButton label={false} />
           <button className="btn-ghost" onClick={() => { logout(); navigate("/login"); }} data-testid="logout-button" title="Esci">
             <LogOut size={15} /><span className="hidden sm:inline">Esci</span>
           </button>

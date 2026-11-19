@@ -7,6 +7,7 @@ import { api, errMsg } from "@/lib/api";
 import { fmtDateTime, INVITO_STATI } from "@/lib/format";
 import { Brand } from "@/components/AdminLayout";
 import { ImpersonationBanner, TenantSwitcher } from "@/components/TenantSwitcher";
+import { ChangePasswordButton } from "@/components/ChangePasswordDialog";
 import QrScanner from "@/components/checkin/QrScanner";
 import ResultBanner from "@/components/checkin/ResultBanner";
 import { AnomalyDialog, NoteDialog, UnlistedDialog } from "@/components/checkin/CheckinDialogs";
@@ -116,6 +117,7 @@ export default function CheckIn() {
           <div className="flex items-center gap-1">
             <TenantSwitcher />
             {user?.role === "admin" && <Link to="/eventi" className="btn-ghost btn-sm" data-testid="checkin-admin-link"><LayoutGrid size={14} /><span className="hidden sm:inline">Pannello</span></Link>}
+            <ChangePasswordButton className="btn-ghost btn-sm" label={false} testId="checkin-change-password-button" />
             <button onClick={() => { logout(); navigate("/login"); }} className="btn-ghost btn-sm" data-testid="checkin-logout-button"><LogOut size={14} /><span className="hidden sm:inline">Esci</span></button>
           </div>
         </div>

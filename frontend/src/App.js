@@ -6,6 +6,7 @@ import { AuthProvider, RequireAuth, RequireRole } from "@/context/AuthContext";
 import AdminLayout from "@/components/AdminLayout";
 import Login from "@/pages/Login";
 import Landing from "@/pages/Landing";
+import ResetPassword from "@/pages/ResetPassword";
 import Dashboard from "@/pages/Dashboard";
 import EventForm from "@/pages/EventForm";
 import EventDetail from "@/pages/EventDetail";
@@ -50,6 +51,7 @@ function App() {
           <Routes>
             <Route path="/" element={<Landing />} />
             <Route path="/login" element={<Login />} />
+            <Route path="/reset-password/:token" element={<ResetPassword />} />
             <Route path="/scegli-cliente" element={<RequireAuth><SceltaCliente /></RequireAuth>} />
             <Route path="/piattaforma" element={<RequireAuth superadmin><Piattaforma /></RequireAuth>} />
             <Route path="/:slug" element={<TenantPublic />}>
