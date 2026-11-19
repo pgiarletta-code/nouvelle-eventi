@@ -10,9 +10,9 @@ const PHOTO = "/landing/login-bridal-runway.webp";
 const PHOTO_SM = "/landing/login-bridal-runway-sm.webp";
 
 const PhotoPanel = () => (
-  <div className="relative hidden lg:block overflow-hidden bg-[#1B2A5E]" data-testid="login-platform-panel">
+  <div className="relative hidden lg:block overflow-hidden bg-[#2A211A]" data-testid="login-platform-panel">
     <img src={PHOTO} alt="Sfilata sposa in un atelier, ospiti in sala" className="absolute inset-0 h-full w-full object-cover object-center scale-[1.02]" fetchPriority="high" data-testid="login-photo" />
-    <div className="absolute inset-0 bg-gradient-to-t from-[#0E1736]/90 via-[#1B2A5E]/35 to-[#1B2A5E]/10" />
+    <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-black/35" />
     <div className="relative h-full flex flex-col justify-between p-12 xl:p-16 text-white">
       <PlatformLogo className="h-24 xl:h-28 w-fit drop-shadow-[0_10px_30px_rgba(0,0,0,0.45)]" variant="full-white" />
       <div className="max-w-xl fade-up">
@@ -25,9 +25,9 @@ const PhotoPanel = () => (
 );
 
 const MobilePhoto = () => (
-  <div className="relative lg:hidden h-56 sm:h-72 overflow-hidden bg-[#1B2A5E]" data-testid="login-photo-mobile">
+  <div className="relative lg:hidden h-72 sm:h-80 overflow-hidden bg-[#2A211A]" data-testid="login-photo-mobile">
     <img src={PHOTO_SM} alt="" className="absolute inset-0 h-full w-full object-cover object-[50%_30%]" fetchPriority="high" />
-    <div className="absolute inset-0 bg-gradient-to-t from-[#0E1736]/85 to-[#1B2A5E]/10" />
+    <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-black/30" />
     <div className="absolute bottom-5 left-5 right-5 flex items-end justify-between gap-4 text-white">
       <PlatformLogo className="h-16" variant="full-white" />
       <p className="text-sm font-medium text-right max-w-[11rem] leading-snug">Dal primo invito all'ultimo ospite in sala.</p>
