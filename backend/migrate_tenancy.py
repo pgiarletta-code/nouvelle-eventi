@@ -1,3 +1,4 @@
+import hashlib
 import logging
 import os
 
@@ -52,12 +53,24 @@ async def ensure_superadmin():
     if not (email and pwd):
         logger.warning("SUPERADMIN_EMAIL/SUPERADMIN_PASSWORD non impostati: super-admin non creato")
         return
-    email = email.lower()
-    if not await raw_db.users.find_one({"email": email}):
+    email = email.strip().lower()
+    fingerprint = hashlib.sha256(f"{email}\n{pwd}".encode()).hexdigest()
+    rec = await raw_db.meta.find_one({"_id": "superadmin_env"}) or {}
+    user = await raw_db.users.find_one({"email": email})
+    if not user:
         await raw_db.users.insert_one({"email": email, "password_hash": hash_password(pwd), "name": "Studio Nouvelle",
                                        "is_superadmin": True, "attivo": True, "created_at": now_iso()})
+        logger.info("Super-admin creato da variabili d'ambiente")
+    elif rec.get("fingerprint") != fingerprint:
+        await raw_db.users.update_one({"_id": user["_id"]}, {"$set": {"password_hash": hash_password(pwd), "is_superadmin": True, "attivo": True,
+                                                                      "password_updated_at": now_iso()}})
+        await raw_db.login_attempts.delete_one({"identifier": email})
+        logger.info("Password super-admin riallineata alle variabili d'ambiente")
     else:
-        await raw_db.users.update_one({"email": email}, {"$set": {"is_superadmin": True}})
+        await raw_db.users.update_one({"_id": user["_id"]}, {"$set": {"is_superadmin": True}})
+    if rec.get("fingerprint") != fingerprint:
+        await raw_db.meta.update_one({"_id": "superadmin_env"}, {"$set": {"type": "superadmin_env", "fingerprint": fingerprint, "email": email,
+                                                                           "applied_at": now_iso()}}, upsert=True)
 
 
 def is_preview() -> bool:

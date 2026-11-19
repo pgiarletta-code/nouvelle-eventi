@@ -1,3 +1,4 @@
+import re
 from datetime import datetime, timezone, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -21,7 +22,8 @@ async def login(body: LoginIn):
         if attempt.get("locked_until", "") > datetime.now(timezone.utc).isoformat():
             raise HTTPException(status_code=429, detail="Troppi tentativi, riprova tra 15 minuti")
         await db.login_attempts.delete_one({"identifier": email})
-    user = await db.users.find_one({"email": email})
+    user = await db.users.find_one({"email": email}) or await db.users.find_one(
+        {"email": {"$regex": f"^\\s*{re.escape(email)}\\s*$", "$options": "i"}})
     if not user or not verify_password(body.password, user["password_hash"]):
         locked = (datetime.now(timezone.utc) + timedelta(minutes=15)).isoformat()
         await db.login_attempts.update_one({"identifier": email}, {"$inc": {"count": 1}, "$set": {"locked_until": locked}}, upsert=True)
